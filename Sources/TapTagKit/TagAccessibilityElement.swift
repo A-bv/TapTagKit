@@ -6,16 +6,20 @@ import UIKit
 final class TagAccessibilityElement: UIAccessibilityElement {
     /// The tag word, without the leading `#`.
     let word: String
+    /// The token's range in the text, used to recompute the frame after a scroll.
+    let range: NSRange
     private let onActivate: (String) -> Void
 
     init(
         container: Any,
         word: String,
+        range: NSRange,
         frame: CGRect,
         isSelected: Bool,
         onActivate: @escaping (String) -> Void
     ) {
         self.word = word
+        self.range = range
         self.onActivate = onActivate
         super.init(accessibilityContainer: container)
         accessibilityLabel = "#" + word

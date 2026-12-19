@@ -43,6 +43,25 @@ final class TapTextViewTests: XCTestCase {
         func announce(_ message: String) { announcements.append(message) }
     }
 
+    func testAccessibilityElements_stayStableAndAliveAcrossReads() {
+        let textView = TapTextView()
+        textView.text = "#swift and #ios and #swiftui"
+        textView.beginSelection()
+
+        let first = textView.accessibilityElements as? [TagAccessibilityElement] ?? []
+        let second = textView.accessibilityElements as? [TagAccessibilityElement] ?? []
+
+        XCTAssertEqual(first.map(\.accessibilityLabel), ["#swift", "#ios", "#swiftui"])
+        XCTAssertEqual(first.count, second.count)
+        // Reading twice must return the same retained objects, not freshly built
+        // ones. UIKit enumerates accessibilityElements across several calls, so if
+        // each read rebuilds them they are deallocated mid-enumeration and
+        // VoiceOver can only reach the last one.
+        for (earlier, later) in zip(first, second) {
+            XCTAssertTrue(earlier === later, "accessibility elements must be stable across reads")
+        }
+    }
+
     func testAccessibility_exposesEachHashtagAsAnActivatableButtonWhileSelecting() {
         let textView = TapTextView()
         textView.text = "#swift and #ios"

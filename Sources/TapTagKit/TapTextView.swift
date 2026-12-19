@@ -155,6 +155,7 @@ public class TapTextView: UITextView {
         services.prepareHaptics()
         accessibilityHint = configuration.accessibility.selectionHint
         presentActionBar()
+        invalidateTagAccessibilityElements()
         postAccessibilityModeChange()
         tagDelegate?.tapTextViewDidStartSelection(self)
     }
@@ -369,23 +370,52 @@ public class TapTextView: UITextView {
         set { super.isAccessibilityElement = newValue }
     }
 
+    /// Held here so UIKit's multi-call read of `accessibilityElements` does not
+    /// free the elements mid-enumeration, which left only the last one reachable.
+    private var cachedTagElements: [TagAccessibilityElement]?
+
     public override var accessibilityElements: [Any]? {
-        get { isSelecting ? tagAccessibilityElements() : super.accessibilityElements }
+        get {
+            guard isSelecting else { return super.accessibilityElements }
+            if let cachedTagElements { return cachedTagElements }
+            let built = buildTagAccessibilityElements()
+            cachedTagElements = built
+            return built
+        }
         set { super.accessibilityElements = newValue }
     }
 
-    private func tagAccessibilityElements() -> [TagAccessibilityElement] {
+    private func buildTagAccessibilityElements() -> [TagAccessibilityElement] {
         let selected = selectedTags
         return viewModel.hashtagTokens(in: text ?? "").map { token in
             TagAccessibilityElement(
                 container: self,
                 word: token.word,
+                range: token.range,
                 frame: accessibilityFrame(for: token.range),
                 isSelected: selected.contains(token.word)
             ) { [weak self] word in
                 self?.processTappedWord(tappedWord: word)
             }
         }
+    }
+
+    /// Drops the cache so the next read rebuilds the elements.
+    private func invalidateTagAccessibilityElements() {
+        cachedTagElements = nil
+    }
+
+    /// Refreshes the cached elements' frames in place after a scroll or resize.
+    private func refreshTagAccessibilityElementFrames() {
+        guard isSelecting, UIAccessibility.isVoiceOverRunning, let elements = cachedTagElements else { return }
+        for element in elements {
+            element.accessibilityFrameInContainerSpace = accessibilityFrame(for: element.range)
+        }
+    }
+
+    public override func layoutSubviews() {
+        super.layoutSubviews()
+        refreshTagAccessibilityElementFrames()
     }
 
     private func accessibilityFrame(for range: NSRange) -> CGRect {
@@ -429,6 +459,7 @@ public class TapTextView: UITextView {
         attributedText = highlighted
         isApplyingHighlight = false
         if preservingScroll { contentOffset = savedOffset }
+        invalidateTagAccessibilityElements()
         refreshAccessibilityIfNeeded()
     }
 
