@@ -10,20 +10,13 @@ private enum Constants {
     static let stackSpacing: CGFloat = 2
     static let stackInset: CGFloat = 8
     static let buttonHorizontalInset: CGFloat = 4
-    static let buttonVerticalInset: CGFloat = 6
+    static let buttonVerticalInset: CGFloat = 8
     static let imagePadding: CGFloat = 5
-    static let titleFontSize: CGFloat = 11
-    static let iconFontSize: CGFloat = 17
     static let prominentBackgroundAlpha = 0.15
     static let barHeight: CGFloat = 70
     static let cancelFallback = "Cancel"
-    /// Lets a long caption wrap to two lines before it shrinks.
-    static let titleLineLimit = 2
-    /// How far a wrapped caption may shrink before truncating.
-    static let titleMinimumScale: CGFloat = 0.8
-    /// Caps how far Dynamic Type grows the bar and captions, so the floating
-    /// bar stays usable at the largest accessibility text sizes.
-    static let maxContentScale: CGFloat = 1.8
+    /// How far a caption may shrink to fit a long (e.g. French) label on one line.
+    static let titleMinimumScale: CGFloat = 0.5
 }
 
 /// A UIKit container for the SwiftUI action bar presented by ``TapTextView``.
@@ -62,22 +55,14 @@ final class TagActionBar: UIView {
     private(set) var items: [Item]
     private let hostingController: UIHostingController<TagActionBarContent>
 
-    /// Dynamic Type scale applied to the bar's height and its captions, read
-    /// when the bar is built and capped so the floating bar never runs away.
-    private let contentScale: CGFloat
-
     override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric, height: Constants.barHeight * contentScale)
+        CGSize(width: UIView.noIntrinsicMetric, height: Constants.barHeight)
     }
 
     init(items: [Item], tint: UIColor) {
         self.items = items
-        let rawScale = UIFontMetrics(forTextStyle: .caption2)
-            .scaledValue(for: Constants.titleFontSize) / Constants.titleFontSize
-        let scale = min(max(rawScale, 1), Constants.maxContentScale)
-        contentScale = scale
         hostingController = UIHostingController(
-            rootView: TagActionBarContent(items: items, defaultTint: tint, contentScale: scale)
+            rootView: TagActionBarContent(items: items, defaultTint: tint)
         )
         super.init(frame: .zero)
 
@@ -119,7 +104,6 @@ final class TagActionBar: UIView {
 private struct TagActionBarContent: View {
     let items: [TagActionBar.Item]
     let defaultTint: UIColor
-    let contentScale: CGFloat
 
     @State private var pendingConfirmation: TagActionBar.Item?
 
@@ -165,12 +149,10 @@ private struct TagActionBarContent: View {
         } label: {
             VStack(spacing: Constants.imagePadding) {
                 Image(systemName: item.symbol)
-                    .font(.system(size: Constants.iconFontSize * contentScale))
                 Text(item.title)
-                    .font(.system(size: Constants.titleFontSize * contentScale, weight: .semibold))
-                    .lineLimit(Constants.titleLineLimit)
+                    .font(.caption2.weight(.medium))
+                    .lineLimit(1)
                     .minimumScaleFactor(Constants.titleMinimumScale)
-                    .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, Constants.buttonHorizontalInset)
