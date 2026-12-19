@@ -5,6 +5,16 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [5.0.2] — 2026-12-19
+
+A patch release fixing an action bar regression from 5.0.1.
+
+### Fixed
+- The action bar's captions no longer break a word across two lines. They
+  return to a single line that shrinks to fit, now using a Dynamic Type text
+  style so they still scale with the reader's text size without ever splitting
+  a label like "Désélectionner".
+
 ## [5.0.1] — 2026-12-19
 
 A patch release with two accessibility fixes. No API changes.
