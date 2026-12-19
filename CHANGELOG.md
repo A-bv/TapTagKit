@@ -5,6 +5,19 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [5.0.1] — 2026-12-19
+
+A patch release with two accessibility fixes. No API changes.
+
+### Fixed
+- VoiceOver now reaches and can activate every hashtag in selection mode.
+  The per-tag accessibility elements are kept alive instead of being rebuilt
+  on every read, which previously left only the last hashtag reachable.
+- The action bar's captions now scale with Dynamic Type and long labels wrap
+  to two lines instead of shrinking to half size; the bar grows to match,
+  capped at the largest accessibility text sizes, so the toolbar stays
+  readable when system text is enlarged.
+
 ## [5.0.0] — 2026-07-01
 
 A major release: hashtag clean-up is now decoupled from selection.
