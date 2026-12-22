@@ -3,7 +3,10 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [5.2.0] — 2026-12-22
+
+A minor release: a public accessor for the clean text, and an action bar that
+fits the screen at every Dynamic Type size.
 
 ### Added
 - **`TapTextView.cleanAttributedText`** returns the caller's text with the
