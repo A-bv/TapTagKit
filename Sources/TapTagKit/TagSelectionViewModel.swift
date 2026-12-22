@@ -196,19 +196,29 @@ final class TagSelectionViewModel {
             let isDuplicate = isValid && !seen.insert(word.lowercased()).inserted
             guard !isValid || isDuplicate else { return }
 
-            // Swallow one trailing space so removal doesn't leave a double space.
-            var range = match.range
-            let after = range.location + range.length
-            if after < ns.length, ns.character(at: after) == Constants.spaceCharacter { range.length += 1 }
-            rangesToRemove.append(range)
+            rangesToRemove.append(match.range)
         }
 
         let result = NSMutableAttributedString(attributedString: text)
-        for range in rangesToRemove.reversed() { result.deleteCharacters(in: range) }
+        // Delete from the end so earlier ranges stay valid, swallowing one
+        // separator space per tag: the trailing one, or else the leading one
+        // when the tag ends a line or the text, so no double or dangling space
+        // is left behind.
+        for var range in rangesToRemove.reversed() {
+            let current = result.string as NSString
+            let after = range.location + range.length
+            if after < current.length, current.character(at: after) == Constants.spaceCharacter {
+                range.length += 1
+            } else if range.location > 0, current.character(at: range.location - 1) == Constants.spaceCharacter {
+                range.location -= 1
+                range.length += 1
+            }
+            result.deleteCharacters(in: range)
+        }
 
-        // A removed last tag has no trailing space to swallow, so its leading
-        // space is left dangling. Trim it — but only when the text had no
-        // trailing space of its own, so a caller's intentional one is kept.
+        // Belt and braces: drop a space left dangling at the very end, but only
+        // when the text had no trailing space of its own, so a caller's
+        // intentional one is kept.
         if !source.hasSuffix(" ") {
             while result.string.hasSuffix(" ") {
                 result.deleteCharacters(in: NSRange(location: result.length - 1, length: 1))

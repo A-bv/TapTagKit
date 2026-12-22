@@ -120,6 +120,15 @@ final class TagSelectionViewModelTests: XCTestCase {
         XCTAssertEqual(vm.cleanedText("#sun #Sun #sea #! end"), "#sun #sea end")
     }
 
+    func testCleanedText_removesTheLeadingSpaceWhenARemovedTagEndsALine() {
+        let vm = TagSelectionViewModel()
+
+        // A removed tag at the end of a line has no trailing space to swallow,
+        // so its leading space goes instead, matching removingSelectedTags.
+        XCTAssertEqual(vm.cleanedText("keep #!\nmore"), "keep\nmore")
+        XCTAssertEqual(vm.cleanedText("#sun #Sun\nmore"), "#sun\nmore")
+    }
+
     func testHashtagList_joinsSelectedTagsWithHashes() {
         let vm = TagSelectionViewModel()
         _ = vm.select("sun")
