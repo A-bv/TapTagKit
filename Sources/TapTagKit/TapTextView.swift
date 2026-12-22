@@ -379,7 +379,8 @@ public class TapTextView: UITextView {
     /// colors and the marker removed.
     private func stripHighlight(from source: NSAttributedString) -> NSMutableAttributedString {
         let result = NSMutableAttributedString(attributedString: source)
-        result.enumerateAttribute(Self.highlightKey, in: NSRange(location: 0, length: result.length)) { value, range, _ in
+        let whole = NSRange(location: 0, length: result.length)
+        result.enumerateAttribute(Self.highlightKey, in: whole) { value, range, _ in
             guard let original = value as? [NSAttributedString.Key: Any] else { return }
             result.removeAttribute(.backgroundColor, range: range)
             result.removeAttribute(.foregroundColor, range: range)

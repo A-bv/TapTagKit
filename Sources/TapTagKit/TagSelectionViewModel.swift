@@ -264,8 +264,9 @@ final class TagSelectionViewModel {
     /// (e.g. selected programmatically before it was typed).
     private func attributedToken(for tag: String, in text: NSAttributedString) -> NSAttributedString? {
         let source = text.string
+        let fullRange = NSRange(location: 0, length: (source as NSString).length)
         guard let regex = tagRegex(for: tag),
-              let match = regex.firstMatch(in: source, range: NSRange(location: 0, length: (source as NSString).length)) else {
+              let match = regex.firstMatch(in: source, range: fullRange) else {
             return nil
         }
         return text.attributedSubstring(from: match.range)
