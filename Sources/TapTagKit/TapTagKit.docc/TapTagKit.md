@@ -1,6 +1,6 @@
 # ``TapTagKit``
 
-Tappable hashtags for any `UITextView`.
+Tappable hashtags in a `UITextView` subclass.
 
 ## Overview
 

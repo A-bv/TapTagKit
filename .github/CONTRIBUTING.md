@@ -10,10 +10,11 @@ test through a simulator (a native `swift build` fails with `no such module
 'UIKit'`).
 
 ```bash
-# Build and test
+# Build and test (use any installed iPhone simulator;
+# `xcrun simctl list devices available` lists them)
 xcodebuild test \
   -scheme TapTagKit \
-  -destination 'platform=iOS Simulator,name=iPhone 16'
+  -destination 'platform=iOS Simulator,name=iPhone 17'
 
 # Lint (matches CI)
 swiftlint lint --strict
@@ -21,7 +22,7 @@ swiftlint lint --strict
 # Build the documentation
 xcodebuild docbuild \
   -scheme TapTagKit \
-  -destination 'platform=iOS Simulator,name=iPhone 16'
+  -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
 Requires the Swift 6.0 toolchain (Xcode 16 or later). The runtime deployment

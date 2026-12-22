@@ -5,6 +5,43 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+Correctness fixes from an architecture review, plus two delegate behavior
+changes. No public API was added or removed.
+
+### Fixed
+- **A highlight is always removed cleanly.** Highlighting is now a reversible
+  overlay over the live text: each tinted range stores its original colors, so
+  deselecting, clearing, or ending a session removes it even when the text
+  changed while it was applied. It can no longer get baked permanently into the
+  text, and text typed right after a tag no longer inherits its colors.
+- **The live text is the single source of truth.** Typing into `TapTagView` is
+  never reverted when the view re-applies its configuration, and
+  `cleanUpHashtags()`, `groupSelectedTags()`, `deleteSelectedTags()`, and
+  `cutSelectedTags()` all act on the current text, so tags typed since are kept
+  rather than discarded.
+- **A session can no longer get stuck without its toolbar.** Leaving and
+  returning to the window mid-session re-presents the action bar instead of
+  leaving the text non-editable with no Done button.
+- **Ending a session restores the prior editing state**, so a read-only
+  `TapTextView` stays read-only instead of becoming editable.
+- **`endSelection()` is idempotent**, so calling it twice finishes the session
+  once and `tapTextViewDidFinishSelection` is sent once.
+- **A `#` inside a word or URL is not a tag.** `a#sun` and `example.com/#top`
+  are left alone, so tapping near one does nothing and clean-up never drops a
+  real hashtag as that fragment's "duplicate".
+- **Grouping never conjures a tag that isn't in the text**, so a tag selected
+  programmatically but absent from the text is skipped instead of inserted at
+  the top.
+- **Clean-up leaves no trailing space** when the removed tag is the last one.
+- **`deleteSelectedTags()` is a no-op with an empty selection**, so it no longer
+  fires a spurious text-change callback or scrolls to the top.
+
+### Changed
+- **`cutSelectedTags()` and `deleteSelectedTags()` report each removed tag**
+  through the delegate's `didDeselect`, matching `clearSelection()` and Done.
+- **`tapTextViewDidChangeText` also fires when the user types**, not only when
+  the library edits the text, so it reflects every change to the text.
+
 ## [5.0.2] — 2026-12-19
 
 A patch release fixing an action bar regression from 5.0.1.
@@ -109,11 +146,21 @@ deployment target remains iOS 15.
 ## [3.0.0] — 2026-06-25
 
 ### Added
-- **SwiftUI adapter:** `TapTagView` (`UIViewRepresentable`) with `text` /
-  `isSelecting` bindings, backed by the same UIKit engine.
 - **Built-in localization (English + French):** all labels, captions, and
   VoiceOver strings ship localized via the package bundle; still overridable
   per instance through `Configuration`.
+
+### Changed
+- Captions shrink to fit longer locales (no truncation), and the text view is
+  inset while the bar is shown so it never covers the last line.
+- The bar's hosting controller is added to the view-controller tree so its
+  confirmation alert presents reliably.
+
+## [2.1.0] — 2026-06-25
+
+### Added
+- **SwiftUI adapter:** `TapTagView` (`UIViewRepresentable`) with `text` /
+  `isSelecting` bindings, backed by the same UIKit engine.
 - **Captioned action bar:** the bar is now a grouped, rounded card (`TagActionBar`,
   SwiftUI-hosted) whose buttons pair an icon with a small caption.
 - **Delete confirmation:** tapping Delete asks for confirmation before removing
@@ -123,17 +170,13 @@ deployment target remains iOS 15.
   `removesDuplicatesOnSelection` is set to `false`.
 
 ### Changed
-- Captions shrink to fit longer locales (no truncation), and the text view is
-  inset while the bar is shown so it never covers the last line.
-- The bar's hosting controller is added to the view-controller tree so its
-  confirmation alert presents reliably.
+- **Self-contained toolbar:** the view shows and hides the action bar itself.
+  `addTagSelectorToolBar(viewController:)` is gone and the delegate is no longer
+  needed to reveal the bar — just `makeTapTextViewButton()` (or
+  `beginSelection()`). Destructive Delete is red, Done is prominent, and the
+  highlight tint is applied.
 - Action labels are short captions that double as VoiceOver labels (one string
   per action in `Configuration.accessibility`).
-- **Self-contained toolbar:** the selection actions now live in a `UIToolbar`
-  the view shows/hides itself. `addTagSelectorToolBar(viewController:)` is gone
-  and the delegate is no longer needed to reveal the bar — just
-  `makeTapTextViewButton()` (or `beginSelection()`). The bar also got polish:
-  destructive Delete in red, a prominent Done, and the highlight tint.
 - Tightened the MVVM split: tag/text composition (grouping, the `#`-prefixed
   list) and the grouping session state now live in `TagSelectionViewModel`;
   the view only renders. Extracted view helpers and narrowed access control.

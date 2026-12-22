@@ -28,7 +28,7 @@ You get a text view that edits normally. A **selection session** is the mode whe
 
 ### UIKit
 
-`TapTextView` is a `UITextView` subclass, so you add it and set its text like any text view. `makeTapTextViewButton()` gives you a button that turns the session on and off.
+`TapTextView` is a `UITextView` subclass, so you add it and set its text like any text view. `makeTapTextViewButton()` gives you a bar button that starts a session; the toolbar's Done button ends it.
 
 ```swift
 import UIKit
@@ -67,17 +67,23 @@ struct EditorView: View {
 
     var body: some View {
         VStack {
-            TapTagView(text: $text, isSelecting: $isSelecting)
-
+            // Keep your own controls clear of the bottom, where the
+            // selection toolbar floats during a session.
             Button(isSelecting ? "Done" : "Select hashtags") {
                 isSelecting.toggle()
             }
+
+            TapTagView(text: $text, isSelecting: $isSelecting)
         }
     }
 }
 ```
 
 Tapping the button flips `isSelecting`, which starts or ends the session. While it is on, tap hashtags to select them and use the toolbar; `text` always holds the current text.
+
+### In code
+
+Every toolbar action is also a method on the `TapTextView` instance: `beginSelection()`, `endSelection()`, `selectTag(_:)`, `deselectTag(_:)`, `clearSelection()`, `copySelectedTags()`, `cutSelectedTags()`, `groupSelectedTags()`, `deleteSelectedTags()`, and `cleanUpHashtags()`. These are UIKit methods; in SwiftUI you drive the session through the `isSelecting` binding, and reach the rest from the `TapTextView` the adapter builds. Set `tagDelegate` to a `TapTextViewDelegate` to observe when a session starts or finishes, when the text changes (whether you type or the library edits it), and when each tag is selected or deselected.
 
 ## Customization
 
@@ -88,7 +94,7 @@ config.selectedTagTextColor = .white
 textView.configuration = config
 ```
 
-Set the tag highlight and selected-text colors through `Configuration`.
+Set the tag highlight and selected-text colors through `Configuration`. In SwiftUI, pass one when you build the view: `TapTagView(text: $text, isSelecting: $isSelecting, configuration: config)`.
 
 ## Localization
 
@@ -103,16 +109,16 @@ config.accessibility.copyLabel = "Copier"
 - **Tap a hashtag to select every copy of it.** Capitalization doesn't matter, so `#Sun` and `#sun` count as one tag.
 - **Your text's formatting is kept.** Fonts, colors, and links stay exactly as they were through every action.
 - **The text stays put** when you tap; it won't scroll to the top.
-- **Clean-up is optional.** Call `cleanUpHashtags()` to remove duplicates and stray `#`s; TapTagKit never changes your text unless you ask. In SwiftUI, clean a string with `TapTextView.cleanedHashtags(in:)`.
+- **Clean-up is optional.** Call `cleanUpHashtags()` to remove duplicate and invalid hashtags; TapTagKit never changes your text unless you ask. In SwiftUI, clean a string with `TapTextView.cleanedHashtags(in:)`.
 
 ## Accessibility
 
-- Each hashtag is exposed as its own VoiceOver element; activating it toggles that tag, exactly like a tap.
-- VoiceOver announces every selection and deselection.
+- While a selection session is active, each hashtag is exposed as its own VoiceOver element; activating it toggles that tag, exactly like a tap. Outside a session the text view reads as one element, like any text view.
+- Selecting or deselecting a single tag is announced to VoiceOver.
 
 ## Implementation
 
-The logic is isolated so it stays testable: every tag and text rule lives in `TagSelectionViewModel`, a plain type with no UIKit, and `TapTextView` just renders what it decides. Haptics and VoiceOver announcements sit behind the `TapTextViewServices` protocol, so tests use fakes and callers can swap them. The toolbar is a SwiftUI view hosted with `UIHostingController`, and the package has no dependencies and builds in Swift 6 under complete strict concurrency.
+TapTagKit splits the tag rules from the view. `TagSelectionViewModel` holds the selection state and every tag and text rule: which hashtag a tap lands on, how selected tags map to ranges, grouping, and clean-up. It imports no UIKit and is unit-tested on its own. `TapTextView`, the `UITextView` subclass, renders those decisions and owns the session, the toolbar, and the per-tag VoiceOver elements. Highlighting is a reversible overlay: each tinted range stores its original colors, so the clean text is always recovered from the live text view, which stays the single source of truth. Haptics and VoiceOver announcements sit behind the injectable `TapTextViewServices` protocol, so tests use fakes and callers can swap them. The toolbar is a SwiftUI view hosted through `UIHostingController` in the view-controller tree. The package has no dependencies and builds in the Swift 6 language mode under complete strict concurrency.
 
 ## Layout
 
