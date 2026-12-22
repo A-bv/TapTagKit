@@ -3,10 +3,11 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [5.1.0] — 2026-12-22
 
-Correctness fixes from an architecture review, plus two delegate behavior
-changes. No public API was added or removed.
+A minor release: correctness fixes from an architecture review, the action bar
+regression fix first noted for 5.0.2, and two delegate behavior changes. No
+public API was added or removed.
 
 ### Fixed
 - **A highlight is always removed cleanly.** Highlighting is now a reversible
@@ -35,22 +36,16 @@ changes. No public API was added or removed.
 - **Clean-up leaves no trailing space** when the removed tag is the last one.
 - **`deleteSelectedTags()` is a no-op with an empty selection**, so it no longer
   fires a spurious text-change callback or scrolls to the top.
+- **The action bar's captions no longer break a word across two lines.** They
+  return to a single line that shrinks to fit, now using a Dynamic Type text
+  style so they still scale with the reader's text size without ever splitting
+  a label like "Désélectionner".
 
 ### Changed
 - **`cutSelectedTags()` and `deleteSelectedTags()` report each removed tag**
   through the delegate's `didDeselect`, matching `clearSelection()` and Done.
 - **`tapTextViewDidChangeText` also fires when the user types**, not only when
   the library edits the text, so it reflects every change to the text.
-
-## [5.0.2] — 2026-12-19
-
-A patch release fixing an action bar regression from 5.0.1.
-
-### Fixed
-- The action bar's captions no longer break a word across two lines. They
-  return to a single line that shrinks to fit, now using a Dynamic Type text
-  style so they still scale with the reader's text size without ever splitting
-  a label like "Désélectionner".
 
 ## [5.0.1] — 2026-12-19
 
