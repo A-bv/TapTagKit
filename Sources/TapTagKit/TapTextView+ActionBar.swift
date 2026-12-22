@@ -1,0 +1,113 @@
+import UIKit
+
+/// SF Symbol names and layout insets for the self-presented action bar.
+private enum Bar {
+    static let copySymbol = "doc.on.doc"
+    static let cutSymbol = "scissors"
+    static let groupSymbol = "square.grid.2x2"
+    static let deselectSymbol = "xmark.circle"
+    static let deleteSymbol = "trash"
+    static let doneSymbol = "checkmark"
+
+    static let horizontalInset: CGFloat = 12
+    static let bottomInset: CGFloat = 8
+}
+
+/// Hosting for the captioned action bar: a SwiftUI view placed in the owning
+/// view controller's tree so it tracks the presenting container and can show
+/// its own confirmation dialog, and torn down with the text view.
+extension TapTextView {
+
+    func presentActionBar() {
+        guard activeBar == nil else { return }
+        // Host the bar on the owning view controller's view so it tracks whatever
+        // container actually presents the text view — a sheet, a split-view column,
+        // a secondary scene — instead of pinning to the window. Falls back to the
+        // window (then superview) only when no view controller owns us.
+        let owner = owningViewController
+        guard let host = owner?.view ?? window ?? superview else { return }
+        let bar = makeActionBar()
+        activeBar = bar
+        host.addSubview(bar)
+        let safe = host.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            bar.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: Bar.horizontalInset),
+            bar.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -Bar.horizontalInset),
+            bar.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -Bar.bottomInset),
+        ])
+        // Add the bar's SwiftUI hosting controller to the VC tree so its
+        // confirmation alert can present.
+        if let owner { bar.attach(to: owner) }
+
+        // Inset the text so the bar never covers the last line.
+        insetsBeforeBar = (contentInset, verticalScrollIndicatorInsets)
+        let occlusion = bar.intrinsicContentSize.height + Bar.bottomInset * 2
+        contentInset.bottom += occlusion
+        verticalScrollIndicatorInsets.bottom += occlusion
+    }
+
+    func dismissActionBar() {
+        activeBar?.detach()
+        activeBar?.removeFromSuperview()
+        activeBar = nil
+        if let saved = insetsBeforeBar {
+            contentInset = saved.content
+            verticalScrollIndicatorInsets = saved.indicator
+            insetsBeforeBar = nil
+        }
+    }
+
+    /// The nearest view controller up the responder chain, used to host the
+    /// action bar's SwiftUI controller.
+    var owningViewController: UIViewController? {
+        var responder: UIResponder? = self
+        while let next = responder?.next {
+            if let viewController = next as? UIViewController { return viewController }
+            responder = next
+        }
+        return nil
+    }
+
+    public override func willMove(toWindow newWindow: UIWindow?) {
+        super.willMove(toWindow: newWindow)
+        // Tear the bar down whenever the window actually changes — including a
+        // direct move to another window — so `didMoveToWindow` re-presents it on
+        // the new owner rather than leaving it stranded under the old one.
+        if newWindow !== window { dismissActionBar() }
+    }
+
+    /// Re-presents the action bar when the view returns to a window mid-session, so
+    /// leaving and re-entering the hierarchy can't strand the user in a suspended,
+    /// non-editable session with no bar and no Done button.
+    public override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil, isSelecting, activeBar == nil { presentActionBar() }
+    }
+
+    /// Builds the captioned action bar. Internal so tests can inspect it.
+    func makeActionBar() -> TagActionBar {
+        let a11y = configuration.accessibility
+        let items: [TagActionBar.Item] = [
+            .init(symbol: Bar.copySymbol, title: a11y.copyLabel, tint: nil, isProminent: false,
+                  handler: { [weak self] in self?.copySelectedTags() }),
+            .init(symbol: Bar.cutSymbol, title: a11y.cutLabel, tint: nil, isProminent: false,
+                  handler: { [weak self] in self?.cutSelectedTags() }),
+            .init(symbol: Bar.groupSymbol, title: a11y.groupLabel, tint: nil, isProminent: false,
+                  handler: { [weak self] in self?.groupSelectedTags() }),
+            .init(symbol: Bar.deselectSymbol, title: a11y.deselectLabel, tint: nil, isProminent: false,
+                  handler: { [weak self] in self?.clearSelection() }),
+            .init(
+                symbol: Bar.deleteSymbol,
+                title: a11y.deleteLabel,
+                tint: .systemRed,
+                isProminent: false,
+                confirmationTitle: a11y.deleteConfirmationTitle,
+                cancelTitle: a11y.cancelLabel,
+                handler: { [weak self] in self?.deleteSelectedTags() }
+            ),
+            .init(symbol: Bar.doneSymbol, title: a11y.doneLabel, tint: nil, isProminent: true,
+                  handler: { [weak self] in self?.endSelection() }),
+        ]
+        return TagActionBar(items: items, tint: configuration.tagHighlightColor)
+    }
+}

@@ -12,6 +12,14 @@ public struct TapTagView: UIViewRepresentable {
 
     private let configuration: TapTextView.Configuration
 
+    /// Creates the adapter.
+    /// - Parameters:
+    ///   - text: The edited text. The view keeps this binding in step with what
+    ///     the user types and with the library's own edits.
+    ///   - isSelecting: Drives the selection session: set it `true` to start one
+    ///     (the toolbar appears) and `false` to finish. The view flips it back
+    ///     when the user taps Done.
+    ///   - configuration: Highlight colors and accessibility strings.
     public init(
         text: Binding<String>,
         isSelecting: Binding<Bool>,

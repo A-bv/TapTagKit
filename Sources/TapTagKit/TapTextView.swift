@@ -1,26 +1,18 @@
 import UIKit
 
-private enum Constants {
-    // SF Symbol names.
-    static let activateSymbol = "hand.point.up.left"
-    static let copySymbol = "doc.on.doc"
-    static let cutSymbol = "scissors"
-    static let groupSymbol = "square.grid.2x2"
-    static let deselectSymbol = "xmark.circle"
-    static let deleteSymbol = "trash"
-    static let doneSymbol = "checkmark"
-
-    // Action-bar layout insets.
-    static let barHorizontalInset: CGFloat = 12
-    static let barBottomInset: CGFloat = 8
-}
-
 @MainActor
 public protocol TapTextViewDelegate: AnyObject {
+    /// A selection session started.
     func tapTextViewDidStartSelection(_ textView: TapTextView)
+    /// A selection session ended.
     func tapTextViewDidFinishSelection(_ textView: TapTextView)
+    /// The text changed, whether the user typed or TapTagKit edited it
+    /// (cut, delete, group, or clean-up).
     func tapTextViewDidChangeText(_ textView: TapTextView)
+    /// A tag joined the selection (a tap or ``TapTextView/selectTag(_:)``).
     func tapTextView(_ textView: TapTextView, didSelect tag: String)
+    /// A tag left the selection (a tap, ``TapTextView/deselectTag(_:)``,
+    /// ``TapTextView/clearSelection()``, or a cut/delete that removed it).
     func tapTextView(_ textView: TapTextView, didDeselect tag: String)
 }
 
@@ -95,25 +87,16 @@ public class TapTextView: UITextView {
     public override init(frame: CGRect, textContainer: NSTextContainer?) {
         super.init(frame: frame, textContainer: textContainer)
         installTapRecognizer()
+        observeTextChanges()
     }
 
     public required init?(coder: NSCoder) {
         super.init(coder: coder)
         installTapRecognizer()
-    }
-
-    public override var text: String! {
-        didSet { captureBaseText() }
-    }
-
-    public override var attributedText: NSAttributedString! {
-        didSet { captureBaseText() }
+        observeTextChanges()
     }
 
     private let viewModel = TagSelectionViewModel()
-    /// The caller's text with its own styling, before our highlight overlay.
-    private var baseText = NSAttributedString()
-    private var isApplyingHighlight = false
     /// Haptics and VoiceOver announcements, injectable for testing and to let
     /// callers customize (e.g. silence haptics). Defaults to the live services.
     public var services: TapTextViewServices = LiveTapTextViewServices()
@@ -122,10 +105,30 @@ public class TapTextView: UITextView {
     /// Pasteboard used by copy/cut. Injectable so tests avoid the shared global.
     var pasteboard: UIPasteboard = .general
 
+    /// The captioned bar shown while a session is active. The action-bar
+    /// extension (`TapTextView+ActionBar.swift`) owns it, so it is `internal`
+    /// rather than `private`.
+    var activeBar: TagActionBar?
+    /// The text insets before the bar pushed the content up; restored on dismiss.
+    var insetsBeforeBar: (content: UIEdgeInsets, indicator: UIEdgeInsets)?
+
     private func installTapRecognizer() {
         tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(tapResponse(recognizer:)))
         tapGestureRecognizer.isEnabled = false
         addGestureRecognizer(tapGestureRecognizer)
+    }
+
+    /// Reports the user's own edits to the delegate. A programmatic write to
+    /// `attributedText` doesn't post this notification, so it fires for typing
+    /// only; TapTagKit's own edits report through `notifyTextChanged()`.
+    private func observeTextChanges() {
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(handleUserTextChange),
+            name: UITextView.textDidChangeNotification, object: self)
+    }
+
+    @objc private func handleUserTextChange() {
+        notifyTextChanged()
     }
 
     // MARK: - Session
@@ -135,7 +138,7 @@ public class TapTextView: UITextView {
     public func makeTapTextViewButton() -> UIBarButtonItem {
         if let activateButton { return activateButton }
         let button = UIBarButtonItem(
-            image: UIImage(systemName: Constants.activateSymbol),
+            image: UIImage(systemName: "hand.point.up.left"),
             style: .plain, target: self, action: #selector(beginSelection))
         button.accessibilityLabel = configuration.accessibility.selectButtonLabel
         activateButton = button
@@ -144,13 +147,10 @@ public class TapTextView: UITextView {
 
     /// Starts a session: suspends editing and shows the action bar. Starting a
     /// session never edits the text; call ``cleanUpHashtags()`` first if you want
-    /// duplicate and invalid tags removed.
+    /// duplicate hashtags removed.
     @objc public func beginSelection() {
         guard !isSelecting else { return }
         resignFirstResponder()
-        // Re-snapshot the (un-highlighted) content so a session, and the edits
-        // it can make, operate on what the user actually typed, not a stale base.
-        captureBaseText()
         setEditingSuspended(true)
         services.prepareHaptics()
         accessibilityHint = configuration.accessibility.selectionHint
@@ -163,6 +163,7 @@ public class TapTextView: UITextView {
     /// Ends the session immediately: clears the selection, hides the bar, and
     /// restores editing.
     @objc public func endSelection() {
+        guard isSelecting else { return }
         clearSelection()
         viewModel.resetGrouping()
         setEditingSuspended(false)
@@ -179,13 +180,13 @@ public class TapTextView: UITextView {
         UIAccessibility.post(notification: .screenChanged, argument: nil)
     }
 
-    /// Removes duplicate and invalid hashtags from the text. Call it whenever you
-    /// want to tidy the tags, for example before starting a selection session.
+    /// Removes duplicate and invalid hashtags from the text, keeping the first of
+    /// each duplicate (compared case-insensitively). Call it whenever you want to
+    /// tidy the tags, for example before starting a selection session.
     public func cleanUpHashtags() {
-        let cleaned = viewModel.cleanedText(baseText)
+        let cleaned = viewModel.cleanedText(cleanText)
         guard cleaned.string != (text ?? "") else { return }
-        baseText = cleaned
-        applyHighlighting(preservingScroll: false)
+        render(cleaned, preservingScroll: false)
         notifyTextChanged()
     }
 
@@ -196,101 +197,26 @@ public class TapTextView: UITextView {
         TagSelectionViewModel().cleanedText(text)
     }
 
+    /// The editing flags as they were before a session suspended them, so ending
+    /// the session restores a read-only text view to read-only instead of forcing
+    /// it editable.
+    private var editingStateBeforeSession: (isEditable: Bool, isSelectable: Bool)?
+
     private func setEditingSuspended(_ suspended: Bool) {
         tapGestureRecognizer.isEnabled = suspended
-        isEditable = !suspended
-        isSelectable = !suspended
         activateButton?.isEnabled = !suspended
-    }
-
-    // MARK: - Self-contained action bar
-
-    /// The captioned bar while a session is active; removed when it ends, so a
-    /// discarded text view never leaves one behind.
-    private var activeBar: TagActionBar?
-
-    private var insetsBeforeBar: (content: UIEdgeInsets, indicator: UIEdgeInsets)?
-
-    private func presentActionBar() {
-        guard activeBar == nil else { return }
-        // Host the bar on the owning view controller's view so it tracks whatever
-        // container actually presents the text view — a sheet, a split-view column,
-        // a secondary scene — instead of pinning to the window. Falls back to the
-        // window (then superview) only when no view controller owns us.
-        let owner = owningViewController
-        guard let host = owner?.view ?? window ?? superview else { return }
-        let bar = makeActionBar()
-        activeBar = bar
-        host.addSubview(bar)
-        let safe = host.safeAreaLayoutGuide
-        NSLayoutConstraint.activate([
-            bar.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: Constants.barHorizontalInset),
-            bar.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -Constants.barHorizontalInset),
-            bar.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -Constants.barBottomInset),
-        ])
-        // Add the bar's SwiftUI hosting controller to the VC tree so its
-        // confirmation alert can present.
-        if let owner { bar.attach(to: owner) }
-
-        // Inset the text so the bar never covers the last line.
-        insetsBeforeBar = (contentInset, verticalScrollIndicatorInsets)
-        let occlusion = bar.intrinsicContentSize.height + Constants.barBottomInset * 2
-        contentInset.bottom += occlusion
-        verticalScrollIndicatorInsets.bottom += occlusion
-    }
-
-    private func dismissActionBar() {
-        activeBar?.detach()
-        activeBar?.removeFromSuperview()
-        activeBar = nil
-        if let saved = insetsBeforeBar {
-            contentInset = saved.content
-            verticalScrollIndicatorInsets = saved.indicator
-            insetsBeforeBar = nil
+        if suspended {
+            if editingStateBeforeSession == nil {
+                editingStateBeforeSession = (isEditable, isSelectable)
+            }
+            isEditable = false
+            isSelectable = false
+        } else {
+            let restored = editingStateBeforeSession ?? (isEditable: true, isSelectable: true)
+            isEditable = restored.isEditable
+            isSelectable = restored.isSelectable
+            editingStateBeforeSession = nil
         }
-    }
-
-    /// The nearest view controller up the responder chain, used to host the
-    /// action bar's SwiftUI controller.
-    private var owningViewController: UIViewController? {
-        var responder: UIResponder? = self
-        while let next = responder?.next {
-            if let viewController = next as? UIViewController { return viewController }
-            responder = next
-        }
-        return nil
-    }
-
-    public override func willMove(toWindow newWindow: UIWindow?) {
-        super.willMove(toWindow: newWindow)
-        if newWindow == nil { dismissActionBar() }
-    }
-
-    /// Builds the captioned action bar. Internal so tests can inspect it.
-    func makeActionBar() -> TagActionBar {
-        let a11y = configuration.accessibility
-        let items: [TagActionBar.Item] = [
-            .init(symbol: Constants.copySymbol, title: a11y.copyLabel, tint: nil, isProminent: false,
-                  handler: { [weak self] in self?.copySelectedTags() }),
-            .init(symbol: Constants.cutSymbol, title: a11y.cutLabel, tint: nil, isProminent: false,
-                  handler: { [weak self] in self?.cutSelectedTags() }),
-            .init(symbol: Constants.groupSymbol, title: a11y.groupLabel, tint: nil, isProminent: false,
-                  handler: { [weak self] in self?.groupSelectedTags() }),
-            .init(symbol: Constants.deselectSymbol, title: a11y.deselectLabel, tint: nil, isProminent: false,
-                  handler: { [weak self] in self?.clearSelection() }),
-            .init(
-                symbol: Constants.deleteSymbol,
-                title: a11y.deleteLabel,
-                tint: .systemRed,
-                isProminent: false,
-                confirmationTitle: a11y.deleteConfirmationTitle,
-                cancelTitle: a11y.cancelLabel,
-                handler: { [weak self] in self?.deleteSelectedTags() }
-            ),
-            .init(symbol: Constants.doneSymbol, title: a11y.doneLabel, tint: nil, isProminent: true,
-                  handler: { [weak self] in self?.endSelection() }),
-        ]
-        return TagActionBar(items: items, tint: configuration.tagHighlightColor)
     }
 
     // MARK: - Tapping
@@ -334,9 +260,12 @@ public class TapTextView: UITextView {
         applyHighlighting()
     }
 
-    /// Clears the whole selection (without changing the text).
+    /// Clears the whole selection (without changing the text), telling the
+    /// delegate each tag was deselected.
     @objc public func clearSelection() {
+        let cleared = viewModel.selectedTags
         viewModel.clear()
+        for tag in cleared { tagDelegate?.tapTextView(self, didDeselect: tag) }
         applyHighlighting()
     }
 
@@ -433,34 +362,77 @@ public class TapTextView: UITextView {
 
     // MARK: - Highlighting
 
-    /// Snapshots the caller's styled text so highlighting can be layered over it
-    /// without discarding their fonts, colors, and links. Skipped while we are
-    /// the ones writing the highlighted result back.
-    private func captureBaseText() {
-        guard !isApplyingHighlight else { return }
-        baseText = attributedText ?? NSAttributedString(string: text ?? "")
+    /// Marks each range we tint, storing that range's original colors, so the
+    /// overlay is fully reversible. The clean text is therefore always
+    /// recoverable from the live text (``cleanText``) — no separate snapshot of
+    /// the caller's text is kept, so typing or restyling can never drift out of
+    /// sync with it.
+    private static let highlightKey = NSAttributedString.Key("TapTagKit.highlight")
+
+    /// The caller's text as it stands now, with our highlight overlay removed and
+    /// the original colors restored. Derived from the live text view every time.
+    private var cleanText: NSAttributedString {
+        stripHighlight(from: attributedText ?? NSAttributedString(string: text ?? ""))
     }
 
-    /// Re-applies the highlight overlay. Reassigning `attributedText` resets the
-    /// scroll position, so by default we restore it — otherwise tapping a tag
-    /// would yank a long, scrolled text view back to the top. Callers that just
-    /// rewrote the text (group/delete/clean-up) pass `preservingScroll: false`,
-    /// since the old offset no longer maps onto the new content.
+    /// Returns `source` with every range we highlighted restored to its original
+    /// colors and the marker removed.
+    private func stripHighlight(from source: NSAttributedString) -> NSMutableAttributedString {
+        let result = NSMutableAttributedString(attributedString: source)
+        result.enumerateAttribute(Self.highlightKey, in: NSRange(location: 0, length: result.length)) { value, range, _ in
+            guard let original = value as? [NSAttributedString.Key: Any] else { return }
+            result.removeAttribute(.backgroundColor, range: range)
+            result.removeAttribute(.foregroundColor, range: range)
+            result.addAttributes(original, range: range)
+            result.removeAttribute(Self.highlightKey, range: range)
+        }
+        return result
+    }
+
+    /// Re-applies the highlight overlay to the current selection, working from
+    /// the live text so anything typed or restyled since is kept.
     private func applyHighlighting(preservingScroll: Bool = true) {
-        let highlighted = NSMutableAttributedString(attributedString: baseText)
-        for range in viewModel.highlightRanges(in: baseText.string) {
-            highlighted.addAttributes([
+        render(cleanText, preservingScroll: preservingScroll)
+    }
+
+    /// Tints the selected tags in `clean` and writes the result. Reassigning
+    /// `attributedText` resets scroll and caret, so we skip the write when
+    /// nothing changed and otherwise restore the scroll offset — a tap shouldn't
+    /// jump a scrolled text view to the top. Callers that just rewrote the text
+    /// (group/delete/clean-up) pass the new clean text and `preservingScroll: false`.
+    private func render(_ clean: NSAttributedString, preservingScroll: Bool) {
+        let result = NSMutableAttributedString(attributedString: clean)
+        for range in viewModel.highlightRanges(in: result.string) {
+            var original: [NSAttributedString.Key: Any] = [:]
+            if let background = result.attribute(.backgroundColor, at: range.location, effectiveRange: nil) {
+                original[.backgroundColor] = background
+            }
+            if let foreground = result.attribute(.foregroundColor, at: range.location, effectiveRange: nil) {
+                original[.foregroundColor] = foreground
+            }
+            result.addAttributes([
                 .backgroundColor: configuration.tagHighlightColor,
                 .foregroundColor: configuration.selectedTagTextColor,
+                Self.highlightKey: original,
             ], range: range)
         }
+        guard !result.isEqual(to: attributedText) else { return }
         let savedOffset = contentOffset
-        isApplyingHighlight = true
-        attributedText = highlighted
-        isApplyingHighlight = false
+        attributedText = result
+        clearTypingOverlay()
         if preservingScroll { contentOffset = savedOffset }
         invalidateTagAccessibilityElements()
         refreshAccessibilityIfNeeded()
+    }
+
+    /// Stops text typed right after a highlighted tag from inheriting its colors.
+    private func clearTypingOverlay() {
+        typingAttributes.removeValue(forKey: Self.highlightKey)
+        typingAttributes.removeValue(forKey: .backgroundColor)
+        if let foreground = typingAttributes[.foregroundColor] as? UIColor,
+           foreground.isEqual(configuration.selectedTagTextColor) {
+            typingAttributes.removeValue(forKey: .foregroundColor)
+        }
     }
 
     // MARK: - Tag actions
@@ -484,17 +456,20 @@ public class TapTextView: UITextView {
     /// The tags stay selected (and highlighted) at their new position.
     @objc public func groupSelectedTags() {
         guard !viewModel.isEmpty else { return }
-        baseText = viewModel.groupingSelectedTagsAtTop(of: baseText)
-        applyHighlighting(preservingScroll: false)
+        render(viewModel.groupingSelectedTagsAtTop(of: cleanText), preservingScroll: false)
         notifyTextChanged()
         scrollRangeToVisible(NSRange(location: 0, length: 0))
     }
 
-    /// Removes every selected tag from the text.
+    /// Removes every selected tag from the text, reporting each as deselected.
+    /// A no-op when nothing is selected.
     @objc public func deleteSelectedTags() {
-        baseText = viewModel.removingSelectedTags(from: baseText)
+        guard !viewModel.isEmpty else { return }
+        let cleared = viewModel.selectedTags
+        let remaining = viewModel.removingSelectedTags(from: cleanText)
         viewModel.clear()
-        applyHighlighting(preservingScroll: false)
+        render(remaining, preservingScroll: false)
+        for tag in cleared { tagDelegate?.tapTextView(self, didDeselect: tag) }
         notifyTextChanged()
     }
 }
