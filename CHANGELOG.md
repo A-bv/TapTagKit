@@ -12,6 +12,13 @@ This project adheres to [Semantic Versioning](https://semver.org).
   overlay, so a host that persists text during a session reads this instead to
   avoid saving the tint and the package's internal marker.
 
+### Fixed
+- **The action bar fits the screen at every text size.** At the largest Dynamic
+  Type sizes, and on narrow screens where long localized labels would not fit,
+  the bar now shows its icons alone, keeping the labels for VoiceOver, instead of
+  running past the screen edges or shrinking a caption until it is unreadable.
+  Where the labels fit, they are shown in full.
+
 ## [5.1.0] — 2026-12-22
 
 A minor release: correctness fixes from an architecture review, the action bar

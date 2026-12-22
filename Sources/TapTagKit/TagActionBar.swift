@@ -15,8 +15,9 @@ private enum Constants {
     static let prominentBackgroundAlpha = 0.15
     static let barHeight: CGFloat = 70
     static let cancelFallback = "Cancel"
-    /// How far a caption may shrink to fit a long (e.g. French) label on one line.
-    static let titleMinimumScale: CGFloat = 0.5
+    /// Icon point size used when captions are dropped at large text sizes, so all
+    /// six actions still fit within the narrowest screen.
+    static let iconOnlySize: CGFloat = 26
 }
 
 /// A UIKit container for the SwiftUI action bar presented by ``TapTextView``.
@@ -106,38 +107,59 @@ private struct TagActionBarContent: View {
     let defaultTint: UIColor
 
     @State private var pendingConfirmation: TagActionBar.Item?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: Constants.stackSpacing) {
-            ForEach(items) { item in
-                actionButton(for: item)
-            }
-        }
-        .padding(Constants.stackInset)
-        .background(
-            .ultraThinMaterial,
-            in: RoundedRectangle(cornerRadius: Constants.cornerRadius, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: Constants.cornerRadius, style: .continuous)
-                .stroke(.white.opacity(Constants.borderOpacity), lineWidth: 0.5)
-        }
-        .shadow(
-            color: .black.opacity(Constants.shadowOpacity),
-            radius: Constants.shadowRadius,
-            y: Constants.shadowOffset
-        )
-        .ignoresSafeArea()
-        .alert(item: $pendingConfirmation) { item in
-            Alert(
-                title: Text(item.confirmationTitle ?? item.title),
-                primaryButton: .destructive(Text(item.title), action: item.handler),
-                secondaryButton: .cancel(Text(item.cancelTitle ?? Constants.cancelFallback))
+        adaptiveRow
+            .padding(Constants.stackInset)
+            .background(
+                .ultraThinMaterial,
+                in: RoundedRectangle(cornerRadius: Constants.cornerRadius, style: .continuous)
             )
+            .overlay {
+                RoundedRectangle(cornerRadius: Constants.cornerRadius, style: .continuous)
+                    .stroke(.white.opacity(Constants.borderOpacity), lineWidth: 0.5)
+            }
+            .shadow(
+                color: .black.opacity(Constants.shadowOpacity),
+                radius: Constants.shadowRadius,
+                y: Constants.shadowOffset
+            )
+            .ignoresSafeArea()
+            .alert(item: $pendingConfirmation) { item in
+                Alert(
+                    title: Text(item.confirmationTitle ?? item.title),
+                    primaryButton: .destructive(Text(item.title), action: item.handler),
+                    secondaryButton: .cancel(Text(item.cancelTitle ?? Constants.cancelFallback))
+                )
+            }
+    }
+
+    /// Shows captioned buttons when they fit the bar's width and drops to icons
+    /// alone (the captions stay as VoiceOver labels) when they would not, so the
+    /// bar never grows wider than the screen at large Dynamic Type sizes.
+    @ViewBuilder
+    private var adaptiveRow: some View {
+        if #available(iOS 16.0, *) {
+            ViewThatFits(in: .horizontal) {
+                row(labeled: true)
+                row(labeled: false)
+            }
+        } else {
+            row(labeled: !dynamicTypeSize.isAccessibilitySize)
         }
     }
 
-    private func actionButton(for item: TagActionBar.Item) -> some View {
+    private func row(labeled: Bool) -> some View {
+        HStack(spacing: Constants.stackSpacing) {
+            ForEach(items) { item in
+                actionButton(for: item, labeled: labeled)
+            }
+        }
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private func actionButton(for item: TagActionBar.Item, labeled: Bool) -> some View {
         let tint = Color(uiColor: item.tint ?? defaultTint)
 
         return Button {
@@ -149,12 +171,14 @@ private struct TagActionBarContent: View {
         } label: {
             VStack(spacing: Constants.imagePadding) {
                 Image(systemName: item.symbol)
-                Text(item.title)
-                    .font(.caption2.weight(.medium))
-                    .lineLimit(1)
-                    .minimumScaleFactor(Constants.titleMinimumScale)
+                    .font(labeled ? nil : .system(size: Constants.iconOnlySize))
+                if labeled {
+                    Text(item.title)
+                        .font(.caption2.weight(.medium))
+                        .lineLimit(1)
+                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxHeight: .infinity)
             .padding(.horizontal, Constants.buttonHorizontalInset)
             .padding(.vertical, Constants.buttonVerticalInset)
             .foregroundColor(tint)
