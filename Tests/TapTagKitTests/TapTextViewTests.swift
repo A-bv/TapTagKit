@@ -327,6 +327,27 @@ final class TapTextViewTests: XCTestCase {
         XCTAssertTrue(foundLink, "Highlighting must not discard existing attributes")
     }
 
+    func testHighlight_restoresPerCharacterColorsOnDeselect() {
+        let textView = TapTextView()
+        let styled = NSMutableAttributedString(string: "#swift here")
+        styled.addAttribute(.foregroundColor, value: UIColor.gray,
+                            range: NSRange(location: 0, length: 1))   // the "#"
+        styled.addAttribute(.foregroundColor, value: UIColor.blue,
+                            range: NSRange(location: 1, length: 5))   // "swift"
+        textView.attributedText = styled
+
+        textView.selectTag("swift")
+        textView.deselectTag("swift")
+
+        let colorAtHash = textView.attributedText.attribute(
+            .foregroundColor, at: 0, effectiveRange: nil) as? UIColor
+        let colorAtWord = textView.attributedText.attribute(
+            .foregroundColor, at: 1, effectiveRange: nil) as? UIColor
+        XCTAssertEqual(colorAtHash, .gray)
+        XCTAssertEqual(colorAtWord, .blue,
+                       "a tag's per-character colors must survive select then deselect")
+    }
+
     func testHashtagWord_capturesTheWholeTokenIncludingPunctuation() {
         let textView = TapTextView()
         textView.text = "#c++ and #sea"

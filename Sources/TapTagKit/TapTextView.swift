@@ -403,18 +403,23 @@ public class TapTextView: UITextView {
     private func render(_ clean: NSAttributedString, preservingScroll: Bool) {
         let result = NSMutableAttributedString(attributedString: clean)
         for range in viewModel.highlightRanges(in: result.string) {
-            var original: [NSAttributedString.Key: Any] = [:]
-            if let background = result.attribute(.backgroundColor, at: range.location, effectiveRange: nil) {
-                original[.backgroundColor] = background
+            // Capture the original colors run by run within the tag, so a tag
+            // whose characters were colored differently (say a tinted `#`) is
+            // restored exactly, not flattened to the first character's colors.
+            var runs: [(NSRange, [NSAttributedString.Key: Any])] = []
+            result.enumerateAttributes(in: range, options: []) { attributes, runRange, _ in
+                var original: [NSAttributedString.Key: Any] = [:]
+                if let background = attributes[.backgroundColor] { original[.backgroundColor] = background }
+                if let foreground = attributes[.foregroundColor] { original[.foregroundColor] = foreground }
+                runs.append((runRange, original))
             }
-            if let foreground = result.attribute(.foregroundColor, at: range.location, effectiveRange: nil) {
-                original[.foregroundColor] = foreground
+            for (runRange, original) in runs {
+                result.addAttributes([
+                    .backgroundColor: configuration.tagHighlightColor,
+                    .foregroundColor: configuration.selectedTagTextColor,
+                    Self.highlightKey: original,
+                ], range: runRange)
             }
-            result.addAttributes([
-                .backgroundColor: configuration.tagHighlightColor,
-                .foregroundColor: configuration.selectedTagTextColor,
-                Self.highlightKey: original,
-            ], range: range)
         }
         guard !result.isEqual(to: attributedText) else { return }
         let savedOffset = contentOffset
@@ -456,8 +461,10 @@ public class TapTextView: UITextView {
     /// The tags stay selected (and highlighted) at their new position.
     @objc public func groupSelectedTags() {
         guard !viewModel.isEmpty else { return }
-        render(viewModel.groupingSelectedTagsAtTop(of: cleanText), preservingScroll: false)
-        notifyTextChanged()
+        let clean = cleanText
+        let grouped = viewModel.groupingSelectedTagsAtTop(of: clean)
+        render(grouped, preservingScroll: false)
+        if grouped.string != clean.string { notifyTextChanged() }
         scrollRangeToVisible(NSRange(location: 0, length: 0))
     }
 
@@ -465,11 +472,13 @@ public class TapTextView: UITextView {
     /// A no-op when nothing is selected.
     @objc public func deleteSelectedTags() {
         guard !viewModel.isEmpty else { return }
+        let clean = cleanText
         let cleared = viewModel.selectedTags
-        let remaining = viewModel.removingSelectedTags(from: cleanText)
+        let remaining = viewModel.removingSelectedTags(from: clean)
+        let textChanged = remaining.string != clean.string
         viewModel.clear()
         render(remaining, preservingScroll: false)
         for tag in cleared { tagDelegate?.tapTextView(self, didDeselect: tag) }
-        notifyTextChanged()
+        if textChanged { notifyTextChanged() }
     }
 }

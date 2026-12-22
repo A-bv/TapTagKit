@@ -201,6 +201,21 @@ final class TapTextViewTextSyncTests: XCTestCase {
         XCTAssertEqual(delegate.changeCount, 1)
     }
 
+    func testDelete_withNoMatchingTagInText_reportsNoTextChange() {
+        let delegate = SpyDelegate()
+        let textView = TapTextView()
+        textView.tagDelegate = delegate
+        textView.text = "hello"
+
+        // A tag can be selected without being present in the text. Deleting it
+        // removes nothing, so no text change must be reported to the delegate.
+        textView.selectTag("ghost")
+        textView.deleteSelectedTags()
+
+        XCTAssertEqual(textView.text, "hello")
+        XCTAssertEqual(delegate.changeCount, 0)
+    }
+
     // MARK: - Highlight lifecycle (outside a session)
 
     func testOutOfSessionDeselect_removesTheHighlight() {
