@@ -13,6 +13,7 @@ jobs:
   build-test:
     name: Build & Test
     runs-on: macos-15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
 
@@ -33,6 +34,7 @@ jobs:
   lint:
     name: Lint
     runs-on: macos-15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
 
@@ -45,6 +47,7 @@ jobs:
   docs:
     name: Build documentation
     runs-on: macos-15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
 
