@@ -2,8 +2,10 @@ import Foundation
 
 private enum Constants {
     static let hashPrefix = "#"
-    /// A hashtag token: `#` up to the next whitespace.
-    static let tokenPattern = "#\\S+"
+    /// A hashtag token: a `#` at a whitespace boundary, up to the next whitespace.
+    /// The leading `(?<!\S)` keeps `#top` inside `a/#top` and `#sun` inside `a#sun`
+    /// from counting as tokens, matching how a selected tag is highlighted.
+    static let tokenPattern = "(?<!\\S)#\\S+"
     /// Boundaries that match `#tag` only as a whole whitespace-delimited token.
     static let tagBoundaryPrefix = "(?<!\\S)#"
     static let tagBoundarySuffix = "(?!\\S)"
@@ -27,8 +29,8 @@ final class TagSelectionViewModel {
     /// Compiled regexes are cached; a tag's pattern never changes.
     private var regexCache: [String: NSRegularExpression] = [:]
 
-    /// The hashtag-token regex (`#\S+`) is constant, so compile it once and
-    /// reuse it across taps, token scans, and clean-up.
+    /// The hashtag-token regex is constant, so compile it once and reuse it
+    /// across taps, token scans, and clean-up.
     private lazy var tokenRegex = try? NSRegularExpression(pattern: Constants.tokenPattern)
 
     /// Whether a grouping has already happened this session, which decides the
@@ -151,12 +153,15 @@ final class TagSelectionViewModel {
         let body = removingSelectedTags(from: text)
 
         // Rebuild the `#tag #tag` header from each tag's original attributed run,
-        // so a lifted tag keeps the styling it had in place.
+        // so a lifted tag keeps the styling it had in place. A selected tag that
+        // isn't actually in the text is skipped, so grouping never conjures one.
         let header = NSMutableAttributedString()
         for tag in selectedTags {
+            guard let token = attributedToken(for: tag, in: text) else { continue }
             if header.length > 0 { header.append(NSAttributedString(string: Constants.laterGroupSeparator)) }
-            header.append(attributedToken(for: tag, in: text))
+            header.append(token)
         }
+        guard header.length > 0 else { return text }
 
         let separator = hasGrouped ? Constants.laterGroupSeparator : Constants.firstGroupSeparator
         hasGrouped = true
@@ -200,6 +205,15 @@ final class TagSelectionViewModel {
 
         let result = NSMutableAttributedString(attributedString: text)
         for range in rangesToRemove.reversed() { result.deleteCharacters(in: range) }
+
+        // A removed last tag has no trailing space to swallow, so its leading
+        // space is left dangling. Trim it — but only when the text had no
+        // trailing space of its own, so a caller's intentional one is kept.
+        if !source.hasSuffix(" ") {
+            while result.string.hasSuffix(" ") {
+                result.deleteCharacters(in: NSRange(location: result.length - 1, length: 1))
+            }
+        }
         return result
     }
 
@@ -221,8 +235,7 @@ final class TagSelectionViewModel {
 
     /// Matches `#tag` only as a whole whitespace-delimited token, so `#sun`
     /// never matches inside `#sunny` or `a#sun`, while `#c++` still matches.
-    /// Case-insensitive, so a selected `#sun` also highlights `#Sun` — the same
-    /// case-insensitivity the start-of-session clean-up uses to dedupe.
+    /// Case-insensitive, so a selected `#sun` also highlights `#Sun`.
     private func tagRegex(for tag: String) -> NSRegularExpression? {
         // Case-insensitive matching, so cache by a case-folded key: `#Sun` and
         // `#sun` share one compiled regex.
@@ -237,14 +250,14 @@ final class TagSelectionViewModel {
     }
 
     /// The attributed `#tag` run as it appears in `text` (first occurrence), so a
-    /// lifted tag keeps its original styling. Falls back to a plain `#tag` when
-    /// the tag isn't present in the text (e.g. selected programmatically).
-    private func attributedToken(for tag: String, in text: NSAttributedString) -> NSAttributedString {
+    /// lifted tag keeps its original styling, or nil when the tag isn't present
+    /// (e.g. selected programmatically before it was typed).
+    private func attributedToken(for tag: String, in text: NSAttributedString) -> NSAttributedString? {
         let source = text.string
-        if let regex = tagRegex(for: tag),
-           let match = regex.firstMatch(in: source, range: NSRange(location: 0, length: (source as NSString).length)) {
-            return text.attributedSubstring(from: match.range)
+        guard let regex = tagRegex(for: tag),
+              let match = regex.firstMatch(in: source, range: NSRange(location: 0, length: (source as NSString).length)) else {
+            return nil
         }
-        return NSAttributedString(string: Constants.hashPrefix + tag)
+        return text.attributedSubstring(from: match.range)
     }
 }
