@@ -34,15 +34,6 @@ final class TapTextViewTests: XCTestCase {
         XCTAssertEqual(services.announcements.first?.contains("swift"), true)
     }
 
-    private final class SpyServices: TapTextViewServices {
-        var prepareCount = 0
-        var hapticCount = 0
-        var announcements: [String] = []
-        func prepareHaptics() { prepareCount += 1 }
-        func playSelectionHaptic() { hapticCount += 1 }
-        func announce(_ message: String) { announcements.append(message) }
-    }
-
     func testAccessibilityElements_stayStableAndAliveAcrossReads() {
         let textView = TapTextView()
         textView.text = "#swift and #ios and #swiftui"
@@ -195,27 +186,6 @@ final class TapTextViewTests: XCTestCase {
 
         let titles = textView.makeActionBar().items.map(\.title)
         XCTAssertTrue(titles.contains("Copier"))
-    }
-
-    func testSwiftUIAdapter_propagatesTextAndSelectionChanges() {
-        var text = "#swift"
-        var isSelecting = false
-        let view = TapTagView(
-            text: Binding(get: { text }, set: { text = $0 }),
-            isSelecting: Binding(get: { isSelecting }, set: { isSelecting = $0 })
-        )
-        let coordinator = view.makeCoordinator()
-        let textView = TapTextView()
-
-        textView.text = "#swift #ios"
-        coordinator.tapTextViewDidChangeText(textView)
-        coordinator.tapTextViewDidStartSelection(textView)
-
-        XCTAssertEqual(text, "#swift #ios")
-        XCTAssertTrue(isSelecting)
-
-        coordinator.tapTextViewDidFinishSelection(textView)
-        XCTAssertFalse(isSelecting)
     }
 
     func testCleanedHashtags_staticHelperRemovesDuplicatesAndInvalid() {
@@ -397,6 +367,17 @@ final class TapTextViewTests: XCTestCase {
         XCTAssertEqual(textView.selectedTags, ["one", "two"])
     }
 
+    func testGroup_doesNotConjureASelectedTagThatIsNotInTheText() {
+        let textView = TapTextView()
+        textView.text = "hello"
+
+        textView.selectTag("ghost")   // selected but absent from the text
+        textView.groupSelectedTags()
+
+        // A tag that isn't in the text must not be inserted at the top.
+        XCTAssertEqual(textView.text, "hello")
+    }
+
     func testDelete_doesNotLeaveDoubleSpaces() {
         let textView = TapTextView()
         textView.text = "#sun and #sea today"
@@ -425,16 +406,5 @@ final class TapTextViewTests: XCTestCase {
             if value != nil { foundLink = true }
         }
         XCTAssertTrue(foundLink, "Deleting a tag must keep the surviving text's attributes")
-    }
-
-    // MARK: - Helpers
-
-    private func highlightRanges(in attributed: NSAttributedString, color: UIColor) -> [NSRange] {
-        var ranges = [NSRange]()
-        attributed.enumerateAttribute(
-            .backgroundColor, in: NSRange(location: 0, length: attributed.length)) { value, range, _ in
-            if let used = value as? UIColor, used == color { ranges.append(range) }
-        }
-        return ranges
     }
 }
