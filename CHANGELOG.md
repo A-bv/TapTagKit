@@ -3,6 +3,15 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- **`TapTextView.cleanAttributedText`** returns the caller's text with the
+  selection highlight removed, readable at any time including mid-session.
+  While a session is active the displayed `attributedText` carries the highlight
+  overlay, so a host that persists text during a session reads this instead to
+  avoid saving the tint and the package's internal marker.
+
 ## [5.1.0] — 2026-12-22
 
 A minor release: correctness fixes from an architecture review, the action bar

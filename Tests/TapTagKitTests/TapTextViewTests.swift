@@ -348,6 +348,34 @@ final class TapTextViewTests: XCTestCase {
                        "a tag's per-character colors must survive select then deselect")
     }
 
+    func testCleanAttributedText_returnsCleanTextDuringAnActiveSession() {
+        let textView = TapTextView()
+        let styled = NSMutableAttributedString(string: "#swift here")
+        styled.addAttribute(.foregroundColor, value: UIColor.blue,
+                            range: NSRange(location: 0, length: 6))   // "#swift"
+        textView.attributedText = styled
+
+        textView.beginSelection()
+        textView.selectTag("swift")   // session active, the tag is tinted
+
+        // The displayed text carries the highlight overlay during the session...
+        XCTAssertNotNil(
+            textView.attributedText.attribute(.backgroundColor, at: 0, effectiveRange: nil),
+            "the live text should be tinted while a session is active")
+
+        // ...but cleanAttributedText hands back the caller's original text.
+        let clean = textView.cleanAttributedText
+        XCTAssertNil(clean.attribute(.backgroundColor, at: 0, effectiveRange: nil),
+                     "cleanAttributedText must drop the highlight background")
+        XCTAssertNil(
+            clean.attribute(NSAttributedString.Key("TapTagKit.highlight"), at: 0,
+                            effectiveRange: nil),
+            "cleanAttributedText must not leak the private highlight marker")
+        let color = clean.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor
+        XCTAssertEqual(color, .blue,
+                       "cleanAttributedText restores the caller's original colors")
+    }
+
     func testHashtagWord_capturesTheWholeTokenIncludingPunctuation() {
         let textView = TapTextView()
         textView.text = "#c++ and #sea"

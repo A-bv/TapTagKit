@@ -81,6 +81,11 @@ public class TapTextView: UITextView {
     public var selectedTagsInOrder: [String] { viewModel.selectedTags }
     /// Whether a tag-selection session is currently active.
     public var isSelecting: Bool { tapGestureRecognizer.isEnabled }
+    /// The caller's text with the selection highlight removed, safe to read and
+    /// persist at any time. While a session is active `attributedText` carries
+    /// the highlight overlay, so read this instead to recover the clean text
+    /// without ending the session.
+    public var cleanAttributedText: NSAttributedString { cleanText }
 
     // MARK: - Init
 
