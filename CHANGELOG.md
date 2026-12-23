@@ -3,6 +3,13 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+- **The delete icon meets the contrast guideline in light mode.** The delete
+  action uses a deeper red in light mode, so its icon clears the 3:1 contrast
+  ratio on the translucent bar; dark mode is unchanged.
+
 ## [5.2.1] — 2026-12-23
 
 A patch release with two action bar accessibility fixes.

@@ -9,6 +9,15 @@ private enum Bar {
     static let deleteSymbol = "trash"
     static let doneSymbol = "checkmark"
 
+    /// Tint for the destructive action. A deeper red in light mode keeps the icon
+    /// above the 3:1 contrast ratio on the translucent bar, where the system red
+    /// is too pale; the system red already clears the ratio in dark mode.
+    static let destructiveTint = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? .systemRed
+            : UIColor(red: 0.80, green: 0.0, blue: 0.10, alpha: 1)
+    }
+
     static let horizontalInset: CGFloat = 12
     static let bottomInset: CGFloat = 8
 }
@@ -99,7 +108,7 @@ extension TapTextView {
             .init(
                 symbol: Bar.deleteSymbol,
                 title: a11y.deleteLabel,
-                tint: .systemRed,
+                tint: Bar.destructiveTint,
                 isProminent: false,
                 confirmationTitle: a11y.deleteConfirmationTitle,
                 cancelTitle: a11y.cancelLabel,
