@@ -3,6 +3,16 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+- **The action bar's buttons are easier to tap.** Each button is now at least
+  44pt wide, meeting Apple's minimum touch-target size even in the icons-only
+  layout.
+- **The action bar's captions meet the contrast guideline.** The captions use a
+  high-contrast color while the icons keep their tint, so a label like
+  "Supprimer" stays legible on the translucent bar.
+
 ## [5.2.0] — 2026-12-22
 
 A minor release: a public accessor for the clean text, and an action bar that

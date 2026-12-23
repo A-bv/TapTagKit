@@ -18,6 +18,8 @@ private enum Constants {
     /// Icon point size used when captions are dropped at large text sizes, so all
     /// six actions still fit within the narrowest screen.
     static let iconOnlySize: CGFloat = 26
+    /// Minimum tappable width per button, matching Apple's 44pt touch-target size.
+    static let minButtonWidth: CGFloat = 44
 }
 
 /// A UIKit container for the SwiftUI action bar presented by ``TapTextView``.
@@ -172,16 +174,18 @@ private struct TagActionBarContent: View {
             VStack(spacing: Constants.imagePadding) {
                 Image(systemName: item.symbol)
                     .font(labeled ? nil : .system(size: Constants.iconOnlySize))
+                    .foregroundColor(tint)
                 if labeled {
                     Text(item.title)
                         .font(.caption2.weight(.medium))
                         .lineLimit(1)
+                        .foregroundColor(.primary)
                 }
             }
             .frame(maxHeight: .infinity)
             .padding(.horizontal, Constants.buttonHorizontalInset)
             .padding(.vertical, Constants.buttonVerticalInset)
-            .foregroundColor(tint)
+            .frame(minWidth: Constants.minButtonWidth)
             .background {
                 if item.isProminent {
                     RoundedRectangle(cornerRadius: Constants.cornerRadius / 2, style: .continuous)
