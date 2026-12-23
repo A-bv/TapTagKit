@@ -3,7 +3,9 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [5.2.2] — 2026-12-23
+
+A patch release with one action bar accessibility fix.
 
 ### Fixed
 - **The delete icon meets the contrast guideline in light mode.** The delete
