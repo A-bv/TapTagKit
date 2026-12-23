@@ -3,7 +3,9 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [5.2.1] — 2026-12-23
+
+A patch release with two action bar accessibility fixes.
 
 ### Fixed
 - **The action bar's buttons are easier to tap.** Each button is now at least
