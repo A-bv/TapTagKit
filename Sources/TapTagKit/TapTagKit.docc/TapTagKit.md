@@ -40,6 +40,7 @@ highlight color and accessibility labels are injectable through
 - ``TapTextView/selectedTags``
 - ``TapTextView/selectedTagsInOrder``
 - ``TapTextView/isSelecting``
+- ``TapTextView/cleanAttributedText``
 
 ### Acting on the selection
 
