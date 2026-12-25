@@ -129,9 +129,21 @@ The built-in labels, captions, and VoiceOver strings ship in English and French.
 config.accessibility.copyLabel = "Kopieren"
 ```
 
-## Implementation
+## Architecture
 
-TapTagKit splits the tag rules from the view. `TagSelectionViewModel` holds the selection state and every tag and text rule: which hashtag a tap lands on, how selected tags map to ranges, grouping, and clean-up. It imports no UIKit and is unit-tested on its own. `TapTextView`, the `UITextView` subclass, renders those decisions and owns the session, the toolbar, and the per-tag VoiceOver elements. Highlighting is a reversible overlay: each tinted range stores its original colors, so the live text view stays the single source of truth, and `cleanAttributedText` returns the caller's original text at any time, including while a session tints the displayed text. Haptics and VoiceOver announcements sit behind the injectable `TapTextViewServices` protocol, so tests use fakes and callers can swap them. The toolbar is a SwiftUI view hosted through `UIHostingController` in the view-controller tree. The package has no dependencies and builds in the Swift 6 language mode under complete strict concurrency.
+The library is a text view for UIKit and SwiftUI: it has no app, no storage, no networking and no dependencies. The code has four parts:
+
+- **View** shows the text and handles the taps: `TapTextView`, a `UITextView` subclass, runs the selection session, tints the selected tags and, during a session, gives each hashtag a VoiceOver element. `TapTagView` wraps it for SwiftUI.
+- **Logic** is the work behind the view: its ViewModel holds the selected tags and the tag and text rules. A ViewModel has no UI code, so tests run it directly.
+  - e.g. which hashtag a tap lands on, how the selected tags are grouped, how duplicate and invalid hashtags are removed.
+- **Toolbar** shows the actions of a session: a SwiftUI view, hosted in UIKit through a `UIHostingController`. The View shows it during a session.
+  - e.g. Copy, Cut, Group, Deselect, Delete, Done.
+- **Services** reach the device: `TapTextViewServices` plays the haptics and sends the VoiceOver announcements. It is a protocol, so tests use fakes and, in UIKit, you can set your own.
+
+Design choices:
+
+- **Highlighting:** a highlight is a reversible overlay, and the library keeps no second copy of your text. Each tinted range stores its original colors, so `cleanAttributedText` returns your text without the highlight at any time, during a session too.
+- **Concurrency:** the code builds in the Swift 6 language mode, which checks concurrency completely.
 
 ## Tests
 
