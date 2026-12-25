@@ -32,7 +32,12 @@ final class TagSelectionViewModelTests: XCTestCase {
         // Selecting one case treats the other as the same tag.
         XCTAssertEqual(vm.toggle("Sun").isSelected, true)
         XCTAssertNil(vm.select("sun"), "same tag in another case is already selected")
-        XCTAssertEqual(vm.toggle("sun").isSelected, false, "toggling the other case deselects it")
+
+        // Toggling the other case deselects it and reports the stored word, so
+        // the case matches the one originally selected.
+        let toggled = vm.toggle("sun")
+        XCTAssertEqual(toggled.isSelected, false, "toggling the other case deselects it")
+        XCTAssertEqual(toggled.word, "Sun", "deselecting returns the stored word, not the input case")
         XCTAssertTrue(vm.isEmpty)
     }
 

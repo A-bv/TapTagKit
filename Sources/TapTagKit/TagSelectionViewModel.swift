@@ -53,14 +53,16 @@ final class TagSelectionViewModel {
 
     // MARK: - Intents
 
-    /// Toggles `tag`, returning the normalized word and its new state.
-    /// Matching is case-insensitive, so `#Sun` and `#sun` are the same tag.
+    /// Toggles `tag`, returning the tag word (without `#`) and its new state.
+    /// Matching is case-insensitive, so `#Sun` and `#sun` are the same tag;
+    /// deselecting returns the stored word, so the reported case matches the one
+    /// originally selected.
     @discardableResult
     func toggle(_ tag: String) -> (word: String, isSelected: Bool) {
         let word = normalized(tag)
         if let index = indexOfSelectedTag(word) {
-            selectedTags.remove(at: index)
-            return (word, false)
+            let removed = selectedTags.remove(at: index)
+            return (removed, false)
         }
         selectedTags.append(word)
         return (word, true)
