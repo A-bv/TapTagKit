@@ -109,6 +109,7 @@ Set the tag highlight and selected-text colors through `Configuration`. In Swift
 ## Behavior
 
 - **Tap a hashtag to select every copy of it.** Capitalization doesn't matter, so `#Sun` and `#sun` count as one tag.
+- **A hashtag runs to the next space.** Any punctuation stays part of it, so `#swift`, `#swift,`, and `#swift.` are three different tags.
 - **Your text's formatting is kept.** Fonts, colors, and links stay exactly as they were through every action.
 - **The text stays put** when you tap; it won't scroll to the top.
 - **Clean-up is optional.** Call `cleanUpHashtags()` to remove duplicate and invalid hashtags; TapTagKit never changes your text unless you ask. In SwiftUI, clean a string with `TapTextView.cleanedHashtags(in:)`.
