@@ -72,12 +72,12 @@ public struct TapTagView: UIViewRepresentable {
         }
 
         public func tapTextViewDidStartSelection(_ textView: TapTextView) {
-            parent.isSelecting = true
+            if !parent.isSelecting { parent.isSelecting = true }
             updateText(textView.text)
         }
 
         public func tapTextViewDidFinishSelection(_ textView: TapTextView) {
-            parent.isSelecting = false
+            if parent.isSelecting { parent.isSelecting = false }
             updateText(textView.text)
         }
 
