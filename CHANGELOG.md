@@ -3,6 +3,25 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- **`TapTagView.onSelectionChange`** reports the selected tag words, in
+  selection order, whenever the selection changes, so a SwiftUI host can read
+  the selection.
+
+### Fixed
+- **VoiceOver marks every case of a selected tag.** A selected `#sun` now reads
+  its `#Sun` occurrence as selected too, matching the highlight.
+- **The caret stays put when a tag is selected from code**, instead of jumping
+  to the end when the text is redrawn.
+- **Deselecting a tag reports its stored case** (`#Sun`, not the input `#sun`)
+  to the delegate and the VoiceOver announcement.
+
+### Changed
+- **The SwiftUI `isSelecting` binding is written only when it changes**, so
+  starting or ending a session no longer triggers a redundant update.
+
 ## [5.2.2] — 2026-12-23
 
 A patch release with one action bar accessibility fix.
