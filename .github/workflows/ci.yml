@@ -14,7 +14,7 @@ jobs:
     name: Build & Test
     # Intel, because GitHub often has no Apple silicon Mac free and cancels
     # the run after 15 minutes.
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -37,7 +37,7 @@ jobs:
     name: Lint
     # Intel, because GitHub often has no Apple silicon Mac free and cancels
     # the run after 15 minutes.
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -52,7 +52,7 @@ jobs:
     name: Build documentation
     # Intel, because GitHub often has no Apple silicon Mac free and cancels
     # the run after 15 minutes.
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
