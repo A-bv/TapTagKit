@@ -16,6 +16,8 @@ Start a selection session, from a bar button or in code, then tap the hashtags y
 
 ## Install
 
+TapTagKit needs iOS 15 or later and Xcode 16 or later (Swift 6).
+
 With Swift Package Manager: In Xcode, **File ▸ Add Package Dependencies…** and paste the URL:
 
 ```
@@ -104,14 +106,6 @@ textView.configuration = config
 
 Set the tag highlight and selected-text colors through `Configuration`. In SwiftUI, pass one when you build the view: `TapTagView(text: $text, isSelecting: $isSelecting, configuration: config)`.
 
-## Localization
-
-The built-in labels, captions, and VoiceOver strings ship in English and French. Override any of them through `Configuration`:
-
-```swift
-config.accessibility.copyLabel = "Copier"
-```
-
 ## Behavior
 
 - **Tap a hashtag to select every copy of it.** Capitalization doesn't matter, so `#Sun` and `#sun` count as one tag.
@@ -124,26 +118,27 @@ config.accessibility.copyLabel = "Copier"
 - While a selection session is active, each hashtag is exposed as its own VoiceOver element; activating it toggles that tag, exactly like a tap. Outside a session the text view reads as one element, like any text view.
 - Selecting or deselecting a single tag is announced to VoiceOver.
 
+## Localization
+
+The built-in labels, captions, and VoiceOver strings ship in English and French. Override any of them through `Configuration`:
+
+```swift
+config.accessibility.copyLabel = "Copier"
+```
+
 ## Implementation
 
 TapTagKit splits the tag rules from the view. `TagSelectionViewModel` holds the selection state and every tag and text rule: which hashtag a tap lands on, how selected tags map to ranges, grouping, and clean-up. It imports no UIKit and is unit-tested on its own. `TapTextView`, the `UITextView` subclass, renders those decisions and owns the session, the toolbar, and the per-tag VoiceOver elements. Highlighting is a reversible overlay: each tinted range stores its original colors, so the live text view stays the single source of truth, and `cleanAttributedText` returns the caller's original text at any time, including while a session tints the displayed text. Haptics and VoiceOver announcements sit behind the injectable `TapTextViewServices` protocol, so tests use fakes and callers can swap them. The toolbar is a SwiftUI view hosted through `UIHostingController` in the view-controller tree. The package has no dependencies and builds in the Swift 6 language mode under complete strict concurrency.
 
-## Layout
+## Tests
 
-```text
-Package.swift     ┐
-Sources/          │  the package: what SPM builds and ships
-Tests/            ┘
+Run the test suite from the command line with:
 
-README.md         ┐
-LICENSE           │  essential docs, kept at root by convention
-CHANGELOG.md      ┘
-
-.gitignore        ┐
-.swiftlint.yml    ┘  tooling config
-
-.github/          CI workflow, CONTRIBUTING, SECURITY, demo GIF
+```bash
+xcodebuild test -scheme TapTagKit -destination 'platform=iOS Simulator,name=iPhone 16'
 ```
+
+CI runs on every push and pull request: it builds and tests on an iOS simulator, lints with SwiftLint in strict mode, and builds the DocC documentation with warnings treated as errors.
 
 ## License
 
