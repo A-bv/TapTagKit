@@ -95,7 +95,7 @@ TapTagView(text: $text, isSelecting: $isSelecting) { selectedTags in
 
 Every toolbar action is also a method on the `TapTextView` instance: `beginSelection()`, `endSelection()`, `selectTag(_:)`, `deselectTag(_:)`, `clearSelection()`, `copySelectedTags()`, `cutSelectedTags()`, `groupSelectedTags()`, `deleteSelectedTags()`, and `cleanUpHashtags()`. These are UIKit methods; in SwiftUI you drive the session through the `isSelecting` binding and read the current selection through the `onSelectionChange` closure shown above. Set `tagDelegate` to a `TapTextViewDelegate` to observe when a session starts or finishes, when the text changes (whether you type or the library edits it), and when each tag is selected or deselected.
 
-While a session is active the displayed text carries the selection highlight, so read `cleanAttributedText` to get the caller's original text back at any time, without ending the session.
+While a session is active the displayed text carries the selection highlight, so read `cleanAttributedText` to get the current text without that highlight at any time, without ending the session.
 
 ## Customization
 
