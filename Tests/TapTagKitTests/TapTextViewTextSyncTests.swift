@@ -299,6 +299,37 @@ final class TapTextViewTextSyncTests: XCTestCase {
                        "the bound text must reach the UIKit view through updateUIView")
     }
 
+    func testEndingASessionThroughTheBinding_reportsTheClearedSelectionOnce() {
+        var reports: [[String]] = []
+        let host = UIHostingController(rootView: TapTagView(
+            text: .constant("#sun and #sea"),
+            isSelecting: .constant(true),
+            onSelectionChange: { reports.append($0) }))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+
+        let textView = firstSubview(ofType: TapTextView.self, in: host.view)!
+        textView.selectTag("sun")
+        textView.selectTag("sea")
+        reports.removeAll()   // the per-selection reports aren't what's under test
+
+        // Flip the binding to false, as a SwiftUI state change would, by
+        // re-rendering the host. This ends the session from inside updateUIView.
+        host.rootView = TapTagView(
+            text: .constant("#sun and #sea"),
+            isSelecting: .constant(false),
+            onSelectionChange: { reports.append($0) })
+        host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+
+        XCTAssertFalse(textView.isSelecting, "the binding change must end the session")
+        XCTAssertEqual(reports, [[]],
+                       "ending the session reports the cleared selection once, after the view update")
+    }
+
     // MARK: - One hashtag definition
 
     func testCleanedHashtags_ignoresHashesInsideWordsAndURLs() {

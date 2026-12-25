@@ -62,6 +62,7 @@ public struct TapTagView: UIViewRepresentable {
     public final class Coordinator: NSObject, UITextViewDelegate, TapTextViewDelegate {
         fileprivate var parent: TapTagView
         private var isSelectionStartPending = false
+        private var isEndingSelectionFromBinding = false
 
         fileprivate init(parent: TapTagView) {
             self.parent = parent
@@ -86,10 +87,18 @@ public struct TapTagView: UIViewRepresentable {
         }
 
         public func tapTextView(_ textView: TapTextView, didSelect tag: String) {
-            parent.onSelectionChange?(textView.selectedTagsInOrder)
+            reportSelectionChange(of: textView)
         }
 
         public func tapTextView(_ textView: TapTextView, didDeselect tag: String) {
+            reportSelectionChange(of: textView)
+        }
+
+        /// Reports the current selection to `onSelectionChange`. Suppressed while a
+        /// binding-driven end is clearing the tags one by one, since that path
+        /// reports once instead (see `endSelectionFromBinding`).
+        private func reportSelectionChange(of textView: TapTextView) {
+            guard !isEndingSelectionFromBinding else { return }
             parent.onSelectionChange?(textView.selectedTagsInOrder)
         }
 
@@ -99,8 +108,25 @@ public struct TapTagView: UIViewRepresentable {
             if parent.isSelecting {
                 beginSelectionWhenAttached(to: textView)
             } else {
-                textView.endSelection()
+                endSelectionFromBinding(textView)
             }
+        }
+
+        /// Ends the session because the binding flipped to `false`. This runs
+        /// inside `updateUIView`, so the per-tag `didDeselect` callbacks that
+        /// `endSelection` fires must not call `onSelectionChange` synchronously:
+        /// the closure typically writes SwiftUI state, which is illegal during a
+        /// view update. Those reports are suppressed and replaced by one
+        /// asynchronous report of the now-empty selection.
+        private func endSelectionFromBinding(_ textView: TapTextView) {
+            let hadSelection = !textView.selectedTagsInOrder.isEmpty
+            isEndingSelectionFromBinding = true
+            textView.endSelection()
+            isEndingSelectionFromBinding = false
+
+            guard hadSelection, let onSelectionChange = parent.onSelectionChange else { return }
+            let clearedSelection = textView.selectedTagsInOrder
+            DispatchQueue.main.async { onSelectionChange(clearedSelection) }
         }
 
         private func beginSelectionWhenAttached(to textView: TapTextView) {
