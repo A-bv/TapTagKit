@@ -1,6 +1,6 @@
 # TapTagKit
 
-Hashtags you can actually tap. `TapTextView` is a `UITextView` subclass: an ordinary text view that also recognizes the hashtags inside it and lets you act on them from a toolbar.
+**Hashtags you can actually tap: a text view that selects every copy of a tapped hashtag and lets you act on them from a toolbar.**
 
 [![CI](https://github.com/A-bv/TapTagKit/actions/workflows/ci.yml/badge.svg)](https://github.com/A-bv/TapTagKit/actions/workflows/ci.yml)
 ![Swift 6.0](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)
@@ -8,15 +8,13 @@ Hashtags you can actually tap. `TapTextView` is a `UITextView` subclass: an ordi
 ![SPM](https://img.shields.io/badge/SPM-compatible-success)
 [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey)](LICENSE)
 
-Start a selection session, from a bar button or in code, then tap the hashtags you want. A toolbar appears where you can copy, cut, group at the top, delete, or deselect them, and it disappears when the session ends. Every action is available programmatically too.
+Start a selection session from a bar button or in code. A toolbar appears while the session is active and hides when it ends; from it you can copy, cut, group at the top, delete, or deselect the tags, or tap Done to finish. Every action is also available in code.
 
 <p align="center">
   <img src=".github/demo.gif" alt="Selecting hashtags in a text view, then grouping them at the top" width="380">
 </p>
 
 ## Install
-
-TapTagKit needs iOS 15 or later and Xcode 16 or later (Swift 6).
 
 With Swift Package Manager: In Xcode, **File ▸ Add Package Dependencies…** and paste the URL:
 
@@ -150,10 +148,11 @@ Design choices:
 Run the test suite from the command line with:
 
 ```bash
-xcodebuild test -scheme TapTagKit -destination 'platform=iOS Simulator,name=iPhone 16'
+# use any installed iPhone simulator; `xcrun simctl list devices available` lists them
+xcodebuild test -scheme TapTagKit -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-CI runs on every push and pull request: it builds and tests on an iOS simulator, lints with SwiftLint in strict mode, and builds the DocC documentation with warnings treated as errors.
+The tests cover the tag-selection rules, the reversible highlight, the SwiftUI adapter, and the VoiceOver elements.
 
 ## License
 
