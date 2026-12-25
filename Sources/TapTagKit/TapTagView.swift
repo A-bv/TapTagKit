@@ -11,6 +11,7 @@ public struct TapTagView: UIViewRepresentable {
     @Binding private var isSelecting: Bool
 
     private let configuration: TapTextView.Configuration
+    private let onSelectionChange: (([String]) -> Void)?
 
     /// Creates the adapter.
     /// - Parameters:
@@ -20,14 +21,18 @@ public struct TapTagView: UIViewRepresentable {
     ///     (the toolbar appears) and `false` to finish. The view flips it back
     ///     when the user taps Done.
     ///   - configuration: Highlight colors and accessibility strings.
+    ///   - onSelectionChange: Called with the selected tag words (without `#`),
+    ///     in selection order, whenever the selection changes.
     public init(
         text: Binding<String>,
         isSelecting: Binding<Bool>,
-        configuration: TapTextView.Configuration = .init()
+        configuration: TapTextView.Configuration = .init(),
+        onSelectionChange: (([String]) -> Void)? = nil
     ) {
         _text = text
         _isSelecting = isSelecting
         self.configuration = configuration
+        self.onSelectionChange = onSelectionChange
     }
 
     public func makeCoordinator() -> Coordinator {
@@ -78,6 +83,14 @@ public struct TapTagView: UIViewRepresentable {
 
         public func tapTextViewDidChangeText(_ textView: TapTextView) {
             updateText(textView.text)
+        }
+
+        public func tapTextView(_ textView: TapTextView, didSelect tag: String) {
+            parent.onSelectionChange?(textView.selectedTagsInOrder)
+        }
+
+        public func tapTextView(_ textView: TapTextView, didDeselect tag: String) {
+            parent.onSelectionChange?(textView.selectedTagsInOrder)
         }
 
         fileprivate func synchronizeSelection(of textView: TapTextView) {

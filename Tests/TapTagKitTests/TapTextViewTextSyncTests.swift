@@ -140,6 +140,26 @@ final class TapTextViewTextSyncTests: XCTestCase {
         XCTAssertFalse(isSelecting)
     }
 
+    func testSwiftUIAdapter_reportsTheSelectionThroughOnSelectionChange() {
+        var selection: [String] = []
+        let view = TapTagView(
+            text: .constant("#sun and #sea"),
+            isSelecting: .constant(true),
+            onSelectionChange: { selection = $0 }
+        )
+        let coordinator = view.makeCoordinator()
+        let textView = TapTextView()
+        textView.tagDelegate = coordinator
+        textView.text = "#sun and #sea"
+
+        textView.selectTag("sun")
+        textView.selectTag("sea")
+        XCTAssertEqual(selection, ["sun", "sea"], "the closure reports the selection in order")
+
+        textView.deselectTag("sun")
+        XCTAssertEqual(selection, ["sea"], "the closure reports the selection after a deselect")
+    }
+
     func testDelegate_reportsSelectionTextAndLifecycleChanges() {
         let delegate = SpyDelegate()
         let textView = TapTextView()

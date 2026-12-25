@@ -81,9 +81,17 @@ struct EditorView: View {
 
 Tapping the button flips `isSelecting`, which starts or ends the session. While it is on, tap hashtags to select them and use the toolbar; `text` always holds the current text.
 
+To read which tags are selected, pass `onSelectionChange`. It runs whenever the selection changes, with the selected tag words (without `#`) in the order they were selected:
+
+```swift
+TapTagView(text: $text, isSelecting: $isSelecting) { selectedTags in
+    print(selectedTags)   // e.g. ["swift", "swiftui"]
+}
+```
+
 ### In code
 
-Every toolbar action is also a method on the `TapTextView` instance: `beginSelection()`, `endSelection()`, `selectTag(_:)`, `deselectTag(_:)`, `clearSelection()`, `copySelectedTags()`, `cutSelectedTags()`, `groupSelectedTags()`, `deleteSelectedTags()`, and `cleanUpHashtags()`. These are UIKit methods; in SwiftUI you drive the session through the `isSelecting` binding, and reach the rest from the `TapTextView` the adapter builds. Set `tagDelegate` to a `TapTextViewDelegate` to observe when a session starts or finishes, when the text changes (whether you type or the library edits it), and when each tag is selected or deselected.
+Every toolbar action is also a method on the `TapTextView` instance: `beginSelection()`, `endSelection()`, `selectTag(_:)`, `deselectTag(_:)`, `clearSelection()`, `copySelectedTags()`, `cutSelectedTags()`, `groupSelectedTags()`, `deleteSelectedTags()`, and `cleanUpHashtags()`. These are UIKit methods; in SwiftUI you drive the session through the `isSelecting` binding and read the current selection through the `onSelectionChange` closure shown above. Set `tagDelegate` to a `TapTextViewDelegate` to observe when a session starts or finishes, when the text changes (whether you type or the library edits it), and when each tag is selected or deselected.
 
 ## Customization
 
