@@ -280,6 +280,20 @@ final class TapTextViewTextSyncTests: XCTestCase {
             "begin then end must not leave a stale highlight")
     }
 
+    func testSelectingATag_leavesNoHighlightInTheTypingAttributes() {
+        let textView = TapTextView()
+        textView.text = "#swift here"
+        // Put the caret right after the tag, where text typed next would inherit
+        // the tag's colors unless the typing attributes are cleaned last.
+        textView.selectedRange = NSRange(location: 6, length: 0)
+
+        textView.selectTag("swift")
+
+        let background = textView.typingAttributes[.backgroundColor] as? UIColor
+        XCTAssertNotEqual(background, textView.configuration.tagHighlightColor,
+                          "text typed after a selected tag must not inherit the highlight color")
+    }
+
     // MARK: - SwiftUI host (through updateUIView)
 
     func testSwiftUIHost_rendersBoundTextThroughUpdateUIView() {

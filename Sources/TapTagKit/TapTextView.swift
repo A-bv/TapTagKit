@@ -435,11 +435,13 @@ public class TapTextView: UITextView {
         let savedOffset = contentOffset
         let savedSelection = selectedRange
         attributedText = result
-        clearTypingOverlay()
         if preservingScroll {
             contentOffset = savedOffset
             selectedRange = savedSelection
         }
+        // Clear the typing overlay last: restoring the selection above reloads
+        // typingAttributes from the tag before the caret, undoing an earlier clear.
+        clearTypingOverlay()
         invalidateTagAccessibilityElements()
         refreshAccessibilityIfNeeded()
     }
