@@ -126,7 +126,7 @@ Set the tag highlight and selected-text colors through `Configuration`. In Swift
 The built-in labels, captions, and VoiceOver strings ship in English and French. Override any of them through `Configuration`:
 
 ```swift
-config.accessibility.copyLabel = "Copier"
+config.accessibility.copyLabel = "Kopieren"
 ```
 
 ## Implementation
