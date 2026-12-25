@@ -389,6 +389,19 @@ final class TapTextViewTests: XCTestCase {
                        "cleanAttributedText restores the caller's original colors")
     }
 
+    func testSelectingATagFromCode_keepsTheCaretInPlace() {
+        let textView = TapTextView()
+        textView.text = "Try #swift and #swiftui"
+        textView.beginSelection()
+        // Put the caret after "Try " (offset 4), as if the user were editing there.
+        textView.selectedRange = NSRange(location: 4, length: 0)
+
+        textView.selectTag("swift")   // highlights the tag, which rewrites attributedText
+
+        XCTAssertEqual(textView.selectedRange, NSRange(location: 4, length: 0),
+                       "selecting a tag from code must not move the caret")
+    }
+
     func testHashtagWord_capturesTheWholeTokenIncludingPunctuation() {
         let textView = TapTextView()
         textView.text = "#c++ and #sea"

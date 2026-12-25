@@ -402,9 +402,10 @@ public class TapTextView: UITextView {
 
     /// Tints the selected tags in `clean` and writes the result. Reassigning
     /// `attributedText` resets scroll and caret, so we skip the write when
-    /// nothing changed and otherwise restore the scroll offset — a tap shouldn't
-    /// jump a scrolled text view to the top. Callers that just rewrote the text
-    /// (group/delete/clean-up) pass the new clean text and `preservingScroll: false`.
+    /// nothing changed and otherwise restore the scroll offset and caret — a tap
+    /// shouldn't jump a scrolled text view to the top or move the insertion point.
+    /// Callers that just rewrote the text (group/delete/clean-up) pass the new
+    /// clean text and `preservingScroll: false`.
     private func render(_ clean: NSAttributedString, preservingScroll: Bool) {
         let result = NSMutableAttributedString(attributedString: clean)
         for range in viewModel.highlightRanges(in: result.string) {
@@ -427,10 +428,18 @@ public class TapTextView: UITextView {
             }
         }
         guard !result.isEqual(to: attributedText) else { return }
+        // Reassigning attributedText collapses the caret to the end, so save and
+        // restore it with the scroll offset on the highlight path, where the text
+        // content is unchanged. The rewrite paths pass preservingScroll: false and
+        // let it reset, since their new text makes the old position meaningless.
         let savedOffset = contentOffset
+        let savedSelection = selectedRange
         attributedText = result
         clearTypingOverlay()
-        if preservingScroll { contentOffset = savedOffset }
+        if preservingScroll {
+            contentOffset = savedOffset
+            selectedRange = savedSelection
+        }
         invalidateTagAccessibilityElements()
         refreshAccessibilityIfNeeded()
     }
