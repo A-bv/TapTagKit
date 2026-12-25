@@ -74,6 +74,19 @@ final class TapTextViewTests: XCTestCase {
         XCTAssertTrue(refreshed.first?.accessibilityTraits.contains(.selected) == true)
     }
 
+    func testAccessibility_marksEveryCaseVariantOfASelectedTag() {
+        let textView = TapTextView()
+        textView.text = "#Sun #sun"
+        textView.beginSelection()
+        textView.selectTag("sun")
+
+        let elements = textView.accessibilityElements as? [UIAccessibilityElement] ?? []
+        XCTAssertEqual(elements.map(\.accessibilityLabel), ["#Sun", "#sun"])
+        XCTAssertTrue(
+            elements.allSatisfy { $0.accessibilityTraits.contains(.selected) },
+            "every case variant of a selected tag must read as selected to VoiceOver")
+    }
+
     func testBeginSelection_doesNotMutateText() {
         let textView = TapTextView()
         textView.text = "#swift #swift #ios #IOS #! #swiftui"

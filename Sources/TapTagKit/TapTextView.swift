@@ -320,14 +320,13 @@ public class TapTextView: UITextView {
     }
 
     private func buildTagAccessibilityElements() -> [TagAccessibilityElement] {
-        let selected = selectedTags
         return viewModel.hashtagTokens(in: text ?? "").map { token in
             TagAccessibilityElement(
                 container: self,
                 word: token.word,
                 range: token.range,
                 frame: accessibilityFrame(for: token.range),
-                isSelected: selected.contains(token.word)
+                isSelected: viewModel.isSelected(token.word)
             ) { [weak self] word in
                 self?.processTappedWord(tappedWord: word)
             }

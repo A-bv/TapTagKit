@@ -39,6 +39,12 @@ final class TagSelectionViewModel {
 
     var isEmpty: Bool { selectedTags.isEmpty }
 
+    /// Whether a tag matching `tag` is selected, compared case-insensitively, so
+    /// `#Sun` reads as selected when `#sun` is.
+    func isSelected(_ tag: String) -> Bool {
+        indexOfSelectedTag(normalized(tag)) != nil
+    }
+
     /// The selection as a single `#`-prefixed, space-separated string — the form
     /// used for the clipboard and for the grouped header.
     var hashtagList: String {
