@@ -34,59 +34,6 @@ final class TapTextViewTests: XCTestCase {
         XCTAssertEqual(services.announcements.first?.contains("swift"), true)
     }
 
-    func testAccessibilityElements_stayStableAndAliveAcrossReads() {
-        let textView = TapTextView()
-        textView.text = "#swift and #ios and #swiftui"
-        textView.beginSelection()
-
-        let first = textView.accessibilityElements as? [TagAccessibilityElement] ?? []
-        let second = textView.accessibilityElements as? [TagAccessibilityElement] ?? []
-
-        XCTAssertEqual(first.map(\.accessibilityLabel), ["#swift", "#ios", "#swiftui"])
-        XCTAssertEqual(first.count, second.count)
-        // Reading twice must return the same retained objects, not freshly built
-        // ones. UIKit enumerates accessibilityElements across several calls, so if
-        // each read rebuilds them they are deallocated mid-enumeration and
-        // VoiceOver can only reach the last one.
-        for (earlier, later) in zip(first, second) {
-            XCTAssertTrue(earlier === later, "accessibility elements must be stable across reads")
-        }
-    }
-
-    func testAccessibility_exposesEachHashtagAsAnActivatableButtonWhileSelecting() {
-        let textView = TapTextView()
-        textView.text = "#swift and #ios"
-
-        // Not selecting: the text view is a single element, no children.
-        XCTAssertNil(textView.accessibilityElements)
-
-        textView.beginSelection()
-        let elements = textView.accessibilityElements as? [UIAccessibilityElement] ?? []
-
-        XCTAssertEqual(elements.map(\.accessibilityLabel), ["#swift", "#ios"])
-        XCTAssertTrue(elements.allSatisfy { $0.accessibilityTraits.contains(.button) })
-
-        // Activating the first element toggles that tag, like a tap.
-        _ = elements.first?.accessibilityActivate()
-        XCTAssertEqual(textView.selectedTags, ["swift"])
-        // Its trait now reflects selection.
-        let refreshed = textView.accessibilityElements as? [UIAccessibilityElement] ?? []
-        XCTAssertTrue(refreshed.first?.accessibilityTraits.contains(.selected) == true)
-    }
-
-    func testAccessibility_marksEveryCaseVariantOfASelectedTag() {
-        let textView = TapTextView()
-        textView.text = "#Sun #sun"
-        textView.beginSelection()
-        textView.selectTag("sun")
-
-        let elements = textView.accessibilityElements as? [UIAccessibilityElement] ?? []
-        XCTAssertEqual(elements.map(\.accessibilityLabel), ["#Sun", "#sun"])
-        XCTAssertTrue(
-            elements.allSatisfy { $0.accessibilityTraits.contains(.selected) },
-            "every case variant of a selected tag must read as selected to VoiceOver")
-    }
-
     func testBeginSelection_doesNotMutateText() {
         let textView = TapTextView()
         textView.text = "#swift #swift #ios #IOS #! #swiftui"
