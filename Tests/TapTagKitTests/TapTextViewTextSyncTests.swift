@@ -337,6 +337,12 @@ final class TapTextViewTextSyncTests: XCTestCase {
             isSelecting: .constant(false),
             onSelectionChange: { reports.append($0) })
         host.view.layoutIfNeeded()
+        // The report is asynchronous and a busy machine can delay it, so wait
+        // for it, then a little longer to catch a second one.
+        let deadline = Date().addingTimeInterval(5)
+        while reports.isEmpty && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
         RunLoop.main.run(until: Date().addingTimeInterval(0.1))
 
         XCTAssertFalse(textView.isSelecting, "the binding change must end the session")
