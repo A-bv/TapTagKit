@@ -2,69 +2,38 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
+    paths-ignore: ['*.md', 'docs/**', LICENSE]
   pull_request:
+    paths-ignore: ['*.md', 'docs/**', LICENSE]
+  workflow_dispatch:
 
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run still going.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-test:
-    name: Build & Test
-    # Intel, because GitHub often has no Apple silicon Mac free and cancels
-    # the run after 15 minutes.
-    runs-on: macos-26-intel
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Show Xcode version
-        run: xcodebuild -version
-
-      - name: Build and test
-        run: |
-          set -o pipefail
-          # Resolve an available iPhone simulator by UDID so CI doesn't break
-          # when the runner image's device roster changes.
-          DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; rows=[x for rt,l in d.items() if 'iOS' in rt for x in l if x['name'].startswith('iPhone')]; print(sorted(rows, key=lambda x: x['name'])[-1]['udid'])")
-          xcodebuild test \
-            -scheme TapTagKit \
-            -destination "id=$DEVICE" \
-            CODE_SIGNING_ALLOWED=NO
-
   lint:
-    name: Lint
-    # Intel, because GitHub often has no Apple silicon Mac free and cancels
-    # the run after 15 minutes.
-    runs-on: macos-26-intel
-    timeout-minutes: 20
+    name: SwiftLint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: ghcr.io/realm/swiftlint:0.57.0
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - run: swiftlint lint --strict --reporter github-actions-logging
 
-      - name: Install SwiftLint
-        run: brew install swiftlint
-
-      - name: SwiftLint
-        run: swiftlint lint --strict
-
-  docs:
-    name: Build documentation
-    # Intel, because GitHub often has no Apple silicon Mac free and cancels
-    # the run after 15 minutes.
+  test:
+    name: Build and test
+    # Intel, because GitHub often has no Apple silicon Mac free.
     runs-on: macos-26-intel
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
-
-      # Fail the build on broken DocC references (they are warnings otherwise),
-      # so documentation can't rot unnoticed.
-      - name: Build DocC
-        run: |
-          set -o pipefail
-          DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; rows=[x for rt,l in d.items() if 'iOS' in rt for x in l if x['name'].startswith('iPhone')]; print(sorted(rows, key=lambda x: x['name'])[-1]['udid'])")
-          xcodebuild docbuild \
-            -scheme TapTagKit \
-            -destination "id=$DEVICE" \
-            OTHER_DOCC_FLAGS='--warnings-as-errors' \
-            CODE_SIGNING_ALLOWED=NO
+      - uses: actions/checkout@v7
+      - run: xcodebuild test -scheme TapTagKit -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+      # A broken documentation link is only a warning unless asked otherwise.
+      - name: Build the documentation
+        run: xcodebuild docbuild -scheme TapTagKit -destination 'generic/platform=iOS Simulator' OTHER_DOCC_FLAGS='--warnings-as-errors'
