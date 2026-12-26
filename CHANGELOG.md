@@ -3,7 +3,9 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [5.3.0] — 2026-12-26
+
+A minor release: a SwiftUI selection callback, clearer VoiceOver speech, and fixes.
 
 ### Added
 - **`TapTagView.onSelectionChange`** reports the selected tag words, in
