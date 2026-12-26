@@ -313,6 +313,14 @@ final class TapTextViewTextSyncTests: XCTestCase {
                        "the bound text must reach the UIKit view through updateUIView")
     }
 
+    /// Runs the main loop until `condition` is true, for up to 10 seconds.
+    private func runMainLoop(until condition: () -> Bool) {
+        let deadline = Date().addingTimeInterval(10)
+        while !condition() && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+    }
+
     func testEndingASessionThroughTheBinding_reportsTheClearedSelectionOnce() {
         var reports: [[String]] = []
         let host = UIHostingController(rootView: TapTagView(
@@ -323,11 +331,14 @@ final class TapTextViewTextSyncTests: XCTestCase {
         window.rootViewController = host
         window.makeKeyAndVisible()
         host.view.layoutIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
-
         let textView = firstSubview(ofType: TapTextView.self, in: host.view)!
+        // The session can start after the view is on screen, later on a busy
+        // machine.
+        runMainLoop { textView.isSelecting }
+        XCTAssertTrue(textView.isSelecting, "the binding must start the session")
         textView.selectTag("sun")
         textView.selectTag("sea")
+        XCTAssertEqual(textView.selectedTagsInOrder.count, 2, "both tags must be selected")
         reports.removeAll()   // the per-selection reports aren't what's under test
 
         // Flip the binding to false, as a SwiftUI state change would, by
@@ -337,6 +348,9 @@ final class TapTextViewTextSyncTests: XCTestCase {
             isSelecting: .constant(false),
             onSelectionChange: { reports.append($0) })
         host.view.layoutIfNeeded()
+        // Wait for the asynchronous report, then a little longer to catch a
+        // second one.
+        runMainLoop { !reports.isEmpty }
         RunLoop.main.run(until: Date().addingTimeInterval(0.1))
 
         XCTAssertFalse(textView.isSelecting, "the binding change must end the session")
