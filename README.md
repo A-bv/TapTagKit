@@ -16,7 +16,7 @@ Start a selection session from a bar button or in code. A toolbar appears while 
 
 ## Install
 
-With Swift Package Manager: In Xcode, **File ▸ Add Package Dependencies…** and paste the URL:
+In Xcode, **File ▸ Add Package Dependencies…** and paste:
 
 ```
 https://github.com/A-bv/TapTagKit
@@ -154,8 +154,6 @@ Design choices:
 - **Concurrency (Swift 6):** the code passes Swift 6's strict concurrency checks. The ViewModel can run on any thread, and the other parts run on the main thread.
 
 ## Tests
-
-Run the test suite from the command line with:
 
 ```bash
 # use any installed iPhone simulator; `xcrun simctl list devices available` lists them
