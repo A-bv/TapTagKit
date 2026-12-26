@@ -18,6 +18,7 @@ enum L {
         static let hint = "ttk.hint"
         static let selected = "ttk.selected"
         static let deselected = "ttk.deselected"
+        static let hashtag = "ttk.hashtag"
     }
 
     static var select: String { string(Key.select, "Select hashtags") }
@@ -33,6 +34,10 @@ enum L {
 
     static func selected(_ tag: String) -> String { String(format: string(Key.selected, "Selected %@"), tag) }
     static func deselected(_ tag: String) -> String { String(format: string(Key.deselected, "Deselected %@"), tag) }
+
+    /// The word VoiceOver speaks for a hashtag, so it reads "hashtag sea"
+    /// instead of "number sign sea" for `#sea`.
+    static var hashtag: String { string(Key.hashtag, "hashtag") }
 
     private static func string(_ key: String, _ fallback: String) -> String {
         NSLocalizedString(key, bundle: .module, value: fallback, comment: "")

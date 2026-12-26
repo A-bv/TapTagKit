@@ -16,6 +16,9 @@
 /* VoiceOver hint shown while a selection session is active. */
 "ttk.hint" = "Double tap a hashtag to select it.";
 
-/* VoiceOver announcements; %@ is the hashtag, e.g. "#swift". */
+/* VoiceOver announcements; %@ is the spoken hashtag, e.g. "hashtag swift". */
 "ttk.selected" = "Selected %@";
 "ttk.deselected" = "Deselected %@";
+
+/* Word VoiceOver speaks for a hashtag, so "#sea" reads as "hashtag sea". */
+"ttk.hashtag" = "hashtag";

@@ -16,13 +16,16 @@ final class TagAccessibilityElement: UIAccessibilityElement {
         range: NSRange,
         frame: CGRect,
         isSelected: Bool,
+        spokenLabel: String,
         onActivate: @escaping (String) -> Void
     ) {
         self.word = word
         self.range = range
         self.onActivate = onActivate
         super.init(accessibilityContainer: container)
-        accessibilityLabel = "#" + word
+        // Spoken form, e.g. "hashtag sea" — not "#sea", which VoiceOver reads as
+        // "number sign sea". The visible text keeps its `#`.
+        accessibilityLabel = spokenLabel
         accessibilityFrameInContainerSpace = frame
         // `.selected` makes VoiceOver announce "selected"; `.button` prompts
         // "double-tap to activate".

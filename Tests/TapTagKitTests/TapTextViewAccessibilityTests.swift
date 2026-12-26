@@ -16,7 +16,7 @@ final class TapTextViewAccessibilityTests: XCTestCase {
         let first = textView.accessibilityElements as? [TagAccessibilityElement] ?? []
         let second = textView.accessibilityElements as? [TagAccessibilityElement] ?? []
 
-        XCTAssertEqual(first.map(\.accessibilityLabel), ["#swift", "#ios", "#swiftui"])
+        XCTAssertEqual(first.map(\.accessibilityLabel), ["hashtag swift", "hashtag ios", "hashtag swiftui"])
         XCTAssertEqual(first.count, second.count)
         // Reading twice must return the same retained objects, not freshly built
         // ones. UIKit enumerates accessibilityElements across several calls, so if
@@ -37,7 +37,7 @@ final class TapTextViewAccessibilityTests: XCTestCase {
         textView.beginSelection()
         let elements = textView.accessibilityElements as? [UIAccessibilityElement] ?? []
 
-        XCTAssertEqual(elements.map(\.accessibilityLabel), ["#swift", "#ios"])
+        XCTAssertEqual(elements.map(\.accessibilityLabel), ["hashtag swift", "hashtag ios"])
         XCTAssertTrue(elements.allSatisfy { $0.accessibilityTraits.contains(.button) })
 
         // Activating the first element toggles that tag, like a tap.
@@ -55,9 +55,30 @@ final class TapTextViewAccessibilityTests: XCTestCase {
         textView.selectTag("sun")
 
         let elements = textView.accessibilityElements as? [UIAccessibilityElement] ?? []
-        XCTAssertEqual(elements.map(\.accessibilityLabel), ["#Sun", "#sun"])
+        XCTAssertEqual(elements.map(\.accessibilityLabel), ["hashtag Sun", "hashtag sun"])
         XCTAssertTrue(
             elements.allSatisfy { $0.accessibilityTraits.contains(.selected) },
             "every case variant of a selected tag must read as selected to VoiceOver")
+    }
+
+    func testVoiceOverLabel_speaksTheHashtagWordNotTheSymbol() {
+        // "#sea" as a label makes VoiceOver say "number sign sea"; the spoken
+        // label uses a word instead, and the caller can change or clear it.
+        let textView = TapTextView()
+        textView.text = "#sea"
+        textView.beginSelection()
+        let defaultLabel = (textView.accessibilityElements?.first as? UIAccessibilityElement)?.accessibilityLabel
+        XCTAssertEqual(defaultLabel, "hashtag sea")
+
+        var config = TapTextView.Configuration()
+        config.accessibility.spokenHashtagWord = "dièse"
+        textView.configuration = config
+        let customLabel = (textView.accessibilityElements?.first as? UIAccessibilityElement)?.accessibilityLabel
+        XCTAssertEqual(customLabel, "dièse sea")
+
+        config.accessibility.spokenHashtagWord = ""
+        textView.configuration = config
+        let bareLabel = (textView.accessibilityElements?.first as? UIAccessibilityElement)?.accessibilityLabel
+        XCTAssertEqual(bareLabel, "sea", "an empty spoken word reads the bare tag")
     }
 }

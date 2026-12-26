@@ -56,6 +56,10 @@ public class TapTextView: UITextView {
             public var cancelLabel = L.cancel
             public var didSelectAnnouncement: (_ tag: String) -> String = { L.selected($0) }
             public var didDeselectAnnouncement: (_ tag: String) -> String = { L.deselected($0) }
+            /// The word VoiceOver speaks before a tag, so `#sea` reads as
+            /// "hashtag sea" rather than "number sign sea". Set it to "" to speak
+            /// the bare word. The visible `#` is unaffected.
+            public var spokenHashtagWord = L.hashtag
             public init() {}
         }
 
@@ -71,7 +75,12 @@ public class TapTextView: UITextView {
     }
 
     public var configuration = Configuration() {
-        didSet { applyHighlighting() }
+        didSet {
+            applyHighlighting()
+            // Accessibility strings such as the spoken hashtag word can change
+            // without altering the highlight, so rebuild the exposed elements too.
+            invalidateTagAccessibilityElements()
+        }
     }
     public weak var tagDelegate: TapTextViewDelegate?
 
@@ -101,7 +110,7 @@ public class TapTextView: UITextView {
         observeTextChanges()
     }
 
-    private let viewModel = TagSelectionViewModel()
+    let viewModel = TagSelectionViewModel()
     /// Haptics and VoiceOver announcements, injectable for testing and to let
     /// callers customize (e.g. silence haptics). Defaults to the live services.
     public var services: TapTextViewServices = LiveTapTextViewServices()
@@ -290,8 +299,9 @@ public class TapTextView: UITextView {
     /// Posts a VoiceOver announcement so selection changes aren't silent.
     private func announceSelectionChange(of tag: String, selected: Bool) {
         let a11y = configuration.accessibility
-        let message = selected ? a11y.didSelectAnnouncement("#\(tag)")
-                               : a11y.didDeselectAnnouncement("#\(tag)")
+        let spoken = spokenHashtagName(tag)
+        let message = selected ? a11y.didSelectAnnouncement(spoken)
+                               : a11y.didDeselectAnnouncement(spoken)
         services.announce(message)
     }
 
@@ -306,7 +316,7 @@ public class TapTextView: UITextView {
 
     /// Held here so UIKit's multi-call read of `accessibilityElements` does not
     /// free the elements mid-enumeration, which left only the last one reachable.
-    private var cachedTagElements: [TagAccessibilityElement]?
+    var cachedTagElements: [TagAccessibilityElement]?
 
     public override var accessibilityElements: [Any]? {
         get {
@@ -319,49 +329,9 @@ public class TapTextView: UITextView {
         set { super.accessibilityElements = newValue }
     }
 
-    private func buildTagAccessibilityElements() -> [TagAccessibilityElement] {
-        return viewModel.hashtagTokens(in: text ?? "").map { token in
-            TagAccessibilityElement(
-                container: self,
-                word: token.word,
-                range: token.range,
-                frame: accessibilityFrame(for: token.range),
-                isSelected: viewModel.isSelected(token.word)
-            ) { [weak self] word in
-                self?.processTappedWord(tappedWord: word)
-            }
-        }
-    }
-
-    /// Drops the cache so the next read rebuilds the elements.
-    private func invalidateTagAccessibilityElements() {
-        cachedTagElements = nil
-    }
-
-    /// Refreshes the cached elements' frames in place after a scroll or resize.
-    private func refreshTagAccessibilityElementFrames() {
-        guard isSelecting, UIAccessibility.isVoiceOverRunning, let elements = cachedTagElements else { return }
-        for element in elements {
-            element.accessibilityFrameInContainerSpace = accessibilityFrame(for: element.range)
-        }
-    }
-
     public override func layoutSubviews() {
         super.layoutSubviews()
         refreshTagAccessibilityElementFrames()
-    }
-
-    private func accessibilityFrame(for range: NSRange) -> CGRect {
-        guard let start = position(from: beginningOfDocument, offset: range.location),
-              let end = position(from: start, offset: range.length),
-              let textRange = textRange(from: start, to: end) else { return .zero }
-        return firstRect(for: textRange)
-    }
-
-    /// Nudges VoiceOver to re-read the tag elements after a selection change.
-    private func refreshAccessibilityIfNeeded() {
-        guard isSelecting, UIAccessibility.isVoiceOverRunning else { return }
-        UIAccessibility.post(notification: .layoutChanged, argument: nil)
     }
 
     // MARK: - Highlighting

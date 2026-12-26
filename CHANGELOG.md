@@ -9,8 +9,13 @@ This project adheres to [Semantic Versioning](https://semver.org).
 - **`TapTagView.onSelectionChange`** reports the selected tag words, in
   selection order, whenever the selection changes, so a SwiftUI host can read
   the selection.
+- **`Configuration.accessibility.spokenHashtagWord`** sets the word VoiceOver
+  speaks before a tag, or clears it; localized in English and French.
 
 ### Fixed
+- **VoiceOver speaks tags as "hashtag sea", not "number sign sea".** The spoken
+  label and the selection announcements use a word in place of the `#` symbol;
+  the visible text keeps its `#`.
 - **VoiceOver marks every case of a selected tag.** A selected `#sun` now reads
   its `#Sun` occurrence as selected too, matching the highlight.
 - **The caret stays put when a tag is selected from code**, instead of jumping
