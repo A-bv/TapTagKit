@@ -136,7 +136,7 @@ The library is a text view for UIKit and SwiftUI: it has no app, no storage, no 
 - **ViewModel** holds the selected tags and handles the logic behind the View. It has no UI code, so tests run it directly.
   - e.g. `TagSelectionViewModel` removes duplicate and invalid hashtags from a text.
 - **Toolbar** shows the actions of a session. It is a SwiftUI view, hosted in UIKit through a `UIHostingController`.
-  - e.g. `TagActionBar`.
+  - e.g. `TagActionBar`, the UIKit container that hosts it.
 - **Services** play the haptics and send the VoiceOver announcements.
   - e.g. `TapTextViewServices`.
 
