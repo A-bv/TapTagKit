@@ -131,17 +131,27 @@ config.accessibility.copyLabel = "Kopieren"
 
 The library is a text view for UIKit and SwiftUI: it has no app, no storage, no networking and no dependencies. The code has four parts:
 
-- **View** shows the text and handles the taps: `TapTextView`, a `UITextView` subclass, runs the selection session, tints the selected tags and, during a session, gives each hashtag a VoiceOver element. `TapTagView` wraps it for SwiftUI.
-- **Logic** is the work behind the view: its ViewModel holds the selected tags and the tag and text rules. A ViewModel has no UI code, so tests run it directly.
-  - e.g. which hashtag a tap lands on, how the selected tags are grouped, how duplicate and invalid hashtags are removed.
-- **Toolbar** shows the actions of a session: a SwiftUI view, hosted in UIKit through a `UIHostingController`. The View shows it during a session.
-  - e.g. Copy, Cut, Group, Deselect, Delete, Done.
-- **Services** reach the device: `TapTextViewServices` plays the haptics and sends the VoiceOver announcements. It is a protocol, so tests use fakes and, in UIKit, you can set your own.
+- **View** shows the text, handles the taps and runs the selection session. It is a UIKit text view, with a `UIViewRepresentable` wrapper for SwiftUI.
+  - e.g. `TapTextView`, wrapped by `TapTagView`.
+- **ViewModel** holds the selected tags and handles the logic behind the View. It has no UI code, so tests run it directly.
+  - e.g. `TagSelectionViewModel` removes duplicate and invalid hashtags from a text.
+- **Toolbar** shows the actions of a session. It is a SwiftUI view, hosted in UIKit through a `UIHostingController`.
+  - e.g. `TagActionBar`.
+- **Services** play the haptics and send the VoiceOver announcements.
+  - e.g. `TapTextViewServices`.
+
+Workflow:
+
+- **Tap:** the View asks the ViewModel which hashtag the tap lands on. The ViewModel selects or deselects it, and the View tints the selected tags.
+- **Toolbar action:** a button calls the View, which carries out the action with the ViewModel.
+  - e.g. for Group, the ViewModel returns the text with the selected tags at the top, and the View shows it.
 
 Design choices:
 
-- **Highlighting:** a highlight is a reversible overlay, and the library keeps no second copy of your text. Each tinted range stores its original colors, so `cleanAttributedText` returns your text without the highlight at any time, during a session too.
-- **Concurrency:** the code builds in the Swift 6 language mode, which checks concurrency completely.
+- **Restoring:** each tinted range stores its original colors, so removing the highlight puts them back. The library keeps no second copy of your text.
+- **Dependency injection:** the Services are behind a protocol, so a fake can replace them. In UIKit, you can set your own.
+  - e.g. set `services` on the text view to silence the haptics.
+- **Concurrency (Swift 6):** the code passes Swift 6's strict concurrency checks. The ViewModel can run on any thread, and the other parts run on the main thread.
 
 ## Tests
 
