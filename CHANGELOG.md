@@ -3,7 +3,9 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [5.3.1] — 2026-12-27
+
+A patch release: the French action bar keeps its labels at the default text size.
 
 ### Fixed
 - **The French action bar keeps a word under every icon at the default text
