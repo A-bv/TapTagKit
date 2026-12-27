@@ -116,11 +116,11 @@ Set the tag highlight and selected-text colors through `Configuration`. In Swift
 
 ## Accessibility
 
-**Grade: 1/3.** Some checks done, no full WCAG 2.1 AA review.
+**Grade: 2/3.** Every WCAG 2.1 AA criterion reviewed on December 27, 2026, three still open.
 
-- **Works:** during a selection, VoiceOver reads each hashtag on its own and announces when it is selected. The default highlight has enough contrast.
-- **Up to your app:** the contrast of your own colors.
-- **Not checked:** VoiceOver on a phone, and keyboard use.
+- **Works:** a keyboard can select a hashtag and use the action bar, and each hashtag has its own spoken name.
+- **To fix:** the action bar loses its captions with larger text or in French, its icons are too dark in dark mode, and VoiceOver can't reach the rest of the text during a selection.
+- **Not checked:** VoiceOver on a phone. The contrast of your own colors is up to your app.
 
 ## Localization
 
