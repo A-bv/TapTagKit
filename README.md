@@ -118,9 +118,7 @@ Set the tag highlight and selected-text colors through `Configuration`. In Swift
 
 **Grade: 2/3.** Every WCAG 2.1 AA criterion reviewed on December 27, 2026, three still open.
 
-- **Works:** a keyboard can select a hashtag and use the action bar, and each hashtag has its own spoken name.
-- **To fix:** the action bar loses its captions with larger text or in French, its icons are too dark in dark mode, and VoiceOver can't reach the rest of the text during a selection.
-- **Not checked:** VoiceOver on a phone. The contrast of your own colors is up to your app.
+**To reach 3/3:** keep the action bar's captions with larger text and in French, make its icons brighter in dark mode, let VoiceOver read the rest of the text during a selection, then listen to it with VoiceOver.
 
 ## Localization
 
