@@ -29,7 +29,12 @@ final class TagActionBar: UIView {
     struct Item: Identifiable {
         let id = UUID()
         let symbol: String
+        /// The VoiceOver label and the text of the destructive-alert button.
         let title: String
+        /// The text drawn under the icon. Defaults to `title`; a shorter string
+        /// where the full word would overflow the bar (French), so VoiceOver
+        /// keeps reading `title` while the button shows less.
+        let caption: String
         let tint: UIColor?
         let isProminent: Bool
         let confirmationTitle: String?
@@ -39,6 +44,7 @@ final class TagActionBar: UIView {
         init(
             symbol: String,
             title: String,
+            caption: String? = nil,
             tint: UIColor?,
             isProminent: Bool,
             confirmationTitle: String? = nil,
@@ -47,6 +53,7 @@ final class TagActionBar: UIView {
         ) {
             self.symbol = symbol
             self.title = title
+            self.caption = caption ?? title
             self.tint = tint
             self.isProminent = isProminent
             self.confirmationTitle = confirmationTitle
@@ -176,7 +183,7 @@ private struct TagActionBarContent: View {
                     .font(labeled ? nil : .system(size: Constants.iconOnlySize))
                     .foregroundColor(tint)
                 if labeled {
-                    Text(item.title)
+                    Text(item.caption)
                         .font(.caption2.weight(.medium))
                         .lineLimit(1)
                         .foregroundColor(.primary)

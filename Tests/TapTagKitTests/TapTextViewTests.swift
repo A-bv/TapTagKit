@@ -148,6 +148,32 @@ final class TapTextViewTests: XCTestCase {
         XCTAssertTrue(titles.contains("Copier"))
     }
 
+    func testActionBar_shortensDefaultCaptionButKeepsFullVoiceOverLabel() {
+        let textView = TapTextView()
+        let a11y = textView.configuration.accessibility
+        let items = textView.makeActionBar().items
+        let deselect = items.first { $0.title == a11y.deselectLabel }
+        let delete = items.first { $0.confirmationTitle != nil }
+
+        // The VoiceOver label (title) keeps the full word; the visible caption
+        // uses the shorter localized form so the bar fits at the default size.
+        XCTAssertEqual(deselect?.title, L.deselect)
+        XCTAssertEqual(deselect?.caption, L.deselectShort)
+        XCTAssertEqual(delete?.title, L.delete)
+        XCTAssertEqual(delete?.caption, L.deleteShort)
+    }
+
+    func testActionBar_customLabelAlsoReplacesCaption() {
+        let textView = TapTextView()
+        var config = TapTextView.Configuration()
+        config.accessibility.deleteLabel = "Effacer tout"
+        textView.configuration = config
+
+        let delete = textView.makeActionBar().items.first { $0.confirmationTitle != nil }
+        XCTAssertEqual(delete?.title, "Effacer tout")
+        XCTAssertEqual(delete?.caption, "Effacer tout")
+    }
+
     func testCleanedHashtags_staticHelperRemovesDuplicatesAndInvalid() {
         // The string helper SwiftUI callers use to tidy a bound value on demand.
         XCTAssertEqual(TapTextView.cleanedHashtags(in: "#sun #Sun #sea #! end"), "#sun #sea end")

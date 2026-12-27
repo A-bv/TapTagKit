@@ -23,9 +23,19 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(string("ttk.done", language: "fr"), "Terminé")
     }
 
+    func testFrenchShortCaptionsAreShorterThanTheFullWord() {
+        // The bar shows these where "Désélectionner"/"Supprimer" would overflow.
+        XCTAssertEqual(string("ttk.deselect.short", language: "fr"), "Désélect.")
+        XCTAssertEqual(string("ttk.delete.short", language: "fr"), "Suppr.")
+        // English keeps the full word as its caption.
+        XCTAssertEqual(string("ttk.deselect.short", language: "en"), "Deselect")
+        XCTAssertEqual(string("ttk.delete.short", language: "en"), "Delete")
+    }
+
     func testEveryActionKeyIsTranslatedInBothLanguages() {
         let keys = ["ttk.select", "ttk.copy", "ttk.cut", "ttk.group",
                     "ttk.deselect", "ttk.delete", "ttk.done", "ttk.cancel",
+                    "ttk.deselect.short", "ttk.delete.short",
                     "ttk.deleteConfirm", "ttk.hint", "ttk.selected", "ttk.deselected"]
         for key in keys {
             XCTAssertNotEqual(string(key, language: "en"), "MISSING", "Missing en: \(key)")

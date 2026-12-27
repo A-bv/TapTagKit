@@ -13,6 +13,8 @@ enum L {
         static let deselect = "ttk.deselect"
         static let delete = "ttk.delete"
         static let done = "ttk.done"
+        static let deselectShort = "ttk.deselect.short"
+        static let deleteShort = "ttk.delete.short"
         static let cancel = "ttk.cancel"
         static let deleteConfirm = "ttk.deleteConfirm"
         static let hint = "ttk.hint"
@@ -28,6 +30,12 @@ enum L {
     static var deselect: String { string(Key.deselect, "Deselect") }
     static var delete: String { string(Key.delete, "Delete") }
     static var done: String { string(Key.done, "Done") }
+
+    /// Shorter captions for the two longest actions, shown on the bar where the
+    /// full word would not fit (French at the default text size). VoiceOver still
+    /// reads the full ``deselect`` / ``delete`` label.
+    static var deselectShort: String { string(Key.deselectShort, "Deselect") }
+    static var deleteShort: String { string(Key.deleteShort, "Delete") }
     static var cancel: String { string(Key.cancel, "Cancel") }
     static var deleteConfirm: String { string(Key.deleteConfirm, "Delete these hashtags?") }
     static var hint: String { string(Key.hint, "Double tap a hashtag to select it.") }

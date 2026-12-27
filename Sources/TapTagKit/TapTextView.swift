@@ -40,8 +40,11 @@ public class TapTextView: UITextView {
         public var selectedTagTextColor: UIColor
         public var accessibility: Accessibility
 
-        /// Short labels double as the button captions and the VoiceOver labels,
-        /// so there's one localizable string per action.
+        /// Each label is the action's VoiceOver text and the text of the Delete
+        /// confirmation button. It is also the button caption, except that a
+        /// couple of captions fall back to a shorter localized form where the
+        /// full word would overflow the bar (French); VoiceOver still reads the
+        /// label. Setting a label replaces its caption too.
         /// Defaults are localized (English + French) from the package bundle.
         public struct Accessibility {
             public var selectButtonLabel = L.select

@@ -3,6 +3,14 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+- **The French action bar keeps a word under every icon at the default text
+  size.** "Désélectionner" and "Supprimer" were too wide, so the bar dropped all
+  six captions to icons; they now show "Désélect." and "Suppr." while VoiceOver
+  still reads the full word.
+
 ## [5.3.0] — 2026-12-26
 
 A minor release: a SwiftUI selection callback, clearer VoiceOver speech, and fixes.

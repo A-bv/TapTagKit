@@ -10,6 +10,10 @@
 "ttk.done" = "Done";
 "ttk.cancel" = "Cancel";
 
+/* Shorter captions shown on the bar where the full word won't fit; VoiceOver still reads the full word above. English keeps the full word. */
+"ttk.deselect.short" = "Deselect";
+"ttk.delete.short" = "Delete";
+
 /* Title of the confirmation alert shown before deleting tags. */
 "ttk.deleteConfirm" = "Delete these hashtags?";
 

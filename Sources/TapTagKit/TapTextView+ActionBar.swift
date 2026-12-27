@@ -103,11 +103,16 @@ extension TapTextView {
                   handler: { [weak self] in self?.cutSelectedTags() }),
             .init(symbol: Bar.groupSymbol, title: a11y.groupLabel, tint: nil, isProminent: false,
                   handler: { [weak self] in self?.groupSelectedTags() }),
-            .init(symbol: Bar.deselectSymbol, title: a11y.deselectLabel, tint: nil, isProminent: false,
+            .init(symbol: Bar.deselectSymbol, title: a11y.deselectLabel,
+                  // Shorten the caption only while the label is the package
+                  // default; a caller's own label stays shown in full.
+                  caption: a11y.deselectLabel == L.deselect ? L.deselectShort : nil,
+                  tint: nil, isProminent: false,
                   handler: { [weak self] in self?.clearSelection() }),
             .init(
                 symbol: Bar.deleteSymbol,
                 title: a11y.deleteLabel,
+                caption: a11y.deleteLabel == L.delete ? L.deleteShort : nil,
                 tint: Bar.destructiveTint,
                 isProminent: false,
                 confirmationTitle: a11y.deleteConfirmationTitle,
