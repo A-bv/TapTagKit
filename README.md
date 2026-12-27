@@ -118,7 +118,7 @@ Set the tag highlight and selected-text colors through `Configuration`. In Swift
 
 **Grade: 2/3.** Every WCAG 2.1 AA criterion reviewed on December 27, 2026, three still open.
 
-**To reach 3/3:** keep the action bar's captions with larger text and in French, make its icons brighter in dark mode, let VoiceOver read the rest of the text during a selection, then listen to it with VoiceOver.
+**To reach 3/3:** keep the action bar's captions with larger text, make its icons brighter in dark mode, let VoiceOver read the rest of the text during a selection, then listen to it with VoiceOver.
 
 ## Localization
 
