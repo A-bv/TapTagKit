@@ -51,6 +51,10 @@ extension TapTextView {
         guard let start = position(from: beginningOfDocument, offset: range.location),
               let end = position(from: start, offset: range.length),
               let textRange = textRange(from: start, to: end) else { return .zero }
-        return firstRect(for: textRange)
+        // Union every line's rectangle so a tag wrapped onto a second line gets a
+        // frame that covers all of it, not just its first line (firstRect alone).
+        let rects = selectionRects(for: textRange).map(\.rect).filter { !$0.isNull && !$0.isEmpty }
+        guard let first = rects.first else { return firstRect(for: textRange) }
+        return rects.dropFirst().reduce(first) { $0.union($1) }
     }
 }

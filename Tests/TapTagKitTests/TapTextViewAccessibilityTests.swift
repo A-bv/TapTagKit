@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import XCTest
 @testable import TapTagKit
 
@@ -59,6 +60,34 @@ final class TapTextViewAccessibilityTests: XCTestCase {
         XCTAssertTrue(
             elements.allSatisfy { $0.accessibilityTraits.contains(.selected) },
             "every case variant of a selected tag must read as selected to VoiceOver")
+    }
+
+    func testAccessibilityFrame_coversEveryLineOfAWrappedTag() throws {
+        // A long tag in a narrow view wraps; its VoiceOver frame must cover both
+        // lines, not only the first (which firstRect alone would give).
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 120, height: 300))
+        let textView = TapTextView(frame: window.bounds)
+        textView.font = .systemFont(ofSize: 20)
+        textView.textContainerInset = .zero
+        textView.text = "#aloooooooooooongtag"
+        window.addSubview(textView)
+        window.makeKeyAndVisible()
+        textView.layoutIfNeeded()
+        textView.beginSelection()
+
+        guard let start = textView.position(from: textView.beginningOfDocument, offset: 0),
+              let end = textView.position(from: start, offset: (textView.text! as NSString).length),
+              let range = textView.textRange(from: start, to: end) else {
+            return XCTFail("could not resolve the tag range")
+        }
+        let rects = textView.selectionRects(for: range).map(\.rect).filter { !$0.isNull && !$0.isEmpty }
+        try XCTSkipUnless(rects.count >= 2, "tag did not wrap in this environment")
+
+        let element = textView.accessibilityElements?.first as? UIAccessibilityElement
+        let frame = element?.accessibilityFrameInContainerSpace ?? .null
+        let secondLine = rects.max(by: { $0.midY < $1.midY })!
+        XCTAssertTrue(frame.contains(CGPoint(x: secondLine.midX, y: secondLine.midY)),
+                      "a wrapped tag's VoiceOver frame must reach its second line")
     }
 
     func testVoiceOverLabel_speaksTheHashtagWordNotTheSymbol() {
