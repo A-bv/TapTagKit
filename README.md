@@ -136,9 +136,11 @@ config.accessibility.copyLabel = "Kopieren"
 
 The library is one UIKit text view, with a thin wrapper for SwiftUI:
 
-- **View:** shows the text and handles the taps.
-- **ViewModel:** holds the selected hashtags and the rules, with no UI code, so tests run it directly.
-- **Toolbar:** shows the actions during a session.
+- **View:** shows the text and highlights the selected hashtags. On a tap, it tells the ViewModel which hashtag was touched.
+- **ViewModel:** finds the hashtags in the text, remembers which ones are selected, and works out the new text when they are grouped or deleted. It has no UI code, so tests run it directly.
+- **Toolbar:** shows the actions while the user selects hashtags.
+
+Highlighting a hashtag changes only its colors, never its characters. The original colors are stored with it, so the library can remove the highlight at any time without keeping a second copy of the text.
 
 ## Tests
 
