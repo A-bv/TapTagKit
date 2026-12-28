@@ -3,6 +3,24 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
+## [5.3.2] — 2026-12-28
+
+A patch release: tap accuracy, VoiceOver reach, and live configuration updates.
+
+### Fixed
+- **A tap selects the tag under your finger.** The end of a tag could miss, and
+  a tap on the empty space below the text could select a tag; a tap now lands on
+  the tag it touches, and empty space selects nothing.
+- **VoiceOver reaches a tag that wraps onto a second line.** Its accessibility
+  frame covered only the first line; it now spans every line of the tag.
+- **Color and label changes during a selection show in the action bar.** The bar
+  kept the values it was built with; it now rebuilds when its tint or captions
+  change.
+
+### Changed
+- **Re-applying an unchanged configuration skips the redraw**, so a SwiftUI
+  update that changes nothing no longer reprocesses the whole text.
+
 ## [5.3.1] — 2026-12-27
 
 A patch release: the French action bar keeps its labels at the default text size.
