@@ -124,4 +124,25 @@ extension TapTextView {
         ]
         return TagActionBar(items: items, tint: configuration.tagHighlightColor)
     }
+
+    /// Rebuilds the on-screen action bar from the current configuration, so a
+    /// tint or caption changed during a selection replaces the bar that was
+    /// presented with the old values.
+    func refreshActionBar() {
+        guard activeBar != nil else { return }
+        dismissActionBar()
+        presentActionBar()
+    }
+
+    /// Whether a configuration change touches what the action bar shows — its
+    /// tint or its captions. Other changes don't need the bar rebuilt.
+    func barInputsDiffer(from old: Configuration) -> Bool {
+        if configuration.tagHighlightColor != old.tagHighlightColor { return true }
+        let new = configuration.accessibility, previous = old.accessibility
+        return new.copyLabel != previous.copyLabel || new.cutLabel != previous.cutLabel
+            || new.groupLabel != previous.groupLabel || new.deselectLabel != previous.deselectLabel
+            || new.deleteLabel != previous.deleteLabel || new.doneLabel != previous.doneLabel
+            || new.deleteConfirmationTitle != previous.deleteConfirmationTitle
+            || new.cancelLabel != previous.cancelLabel
+    }
 }

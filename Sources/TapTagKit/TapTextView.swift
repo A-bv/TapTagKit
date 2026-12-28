@@ -79,7 +79,17 @@ public class TapTextView: UITextView {
 
     public var configuration = Configuration() {
         didSet {
-            applyHighlighting()
+            // Re-highlight only when a highlight color changed, so re-applying an
+            // unchanged configuration on every SwiftUI update stays cheap.
+            if configuration.tagHighlightColor != oldValue.tagHighlightColor
+                || configuration.selectedTagTextColor != oldValue.selectedTagTextColor {
+                applyHighlighting()
+            }
+            // Rebuild a visible action bar when its tint or captions change, so a
+            // change made during a selection replaces the stale bar.
+            if activeBar != nil, barInputsDiffer(from: oldValue) {
+                refreshActionBar()
+            }
             // Accessibility strings such as the spoken hashtag word can change
             // without altering the highlight, so rebuild the exposed elements too.
             invalidateTagAccessibilityElements()
@@ -355,6 +365,13 @@ public class TapTextView: UITextView {
     /// the live text so anything typed or restyled since is kept.
     private func applyHighlighting(preservingScroll: Bool = true) {
         render(cleanText, preservingScroll: preservingScroll)
+    }
+
+    /// Re-applies the selection highlight, which assigning `text` drops. The
+    /// SwiftUI adapter calls this after it replaces the bound text, so a tag
+    /// selected during a session stays highlighted across an outside edit.
+    func reapplyHighlight() {
+        applyHighlighting()
     }
 
     /// Tints the selected tags in `clean` and writes the result. Reassigning

@@ -53,6 +53,9 @@ public struct TapTagView: UIViewRepresentable {
 
         if textView.text != text {
             textView.text = text
+            // Assigning `text` drops the highlight, and the configuration below
+            // only redraws it when a color changes, so restore it here.
+            textView.reapplyHighlight()
         }
         textView.configuration = configuration
 

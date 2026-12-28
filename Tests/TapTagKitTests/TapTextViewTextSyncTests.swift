@@ -358,6 +358,36 @@ final class TapTextViewTextSyncTests: XCTestCase {
                        "ending the session reports the cleared selection once, after the view update")
     }
 
+    func testExternalTextChangeDuringSelection_keepsTheSelectedTagHighlighted() {
+        var text = "#sun and #sea"
+        func makeView() -> TapTagView {
+            TapTagView(text: Binding(get: { text }, set: { text = $0 }), isSelecting: .constant(true))
+        }
+        let host = UIHostingController(rootView: makeView())
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        host.view.layoutIfNeeded()
+        let textView = firstSubview(ofType: TapTextView.self, in: host.view)!
+        runMainLoop { textView.isSelecting }
+        XCTAssertTrue(textView.isSelecting, "the binding must start the session")
+
+        textView.selectTag("sun")
+        let color = textView.configuration.tagHighlightColor
+        XCTAssertEqual(highlightRanges(in: textView.attributedText, color: color).count, 1,
+                       "the selected tag starts highlighted")
+
+        // An app replaces the bound text mid-selection; the tag is still present.
+        text = "#sun and #sea today"
+        host.rootView = makeView()
+        host.view.layoutIfNeeded()
+        runMainLoop { textView.text == "#sun and #sea today" }
+
+        XCTAssertEqual(textView.text, "#sun and #sea today")
+        XCTAssertEqual(highlightRanges(in: textView.attributedText, color: color).count, 1,
+                       "the selected tag must stay highlighted after an external text change")
+    }
+
     // MARK: - One hashtag definition
 
     func testCleanedHashtags_ignoresHashesInsideWordsAndURLs() {
