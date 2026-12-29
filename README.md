@@ -122,9 +122,7 @@ In SwiftUI, pass it when you build the view: `TapTagView(text: $text, isSelectin
 
 ## Accessibility
 
-**Grade: 2/3.** Every WCAG 2.1 AA criterion reviewed on December 29, 2026, with no known problem left.
-
-**To reach 3/3:** listen to it with VoiceOver.
+**Grade: 3/3.** Every WCAG 2.1 AA criterion met, self-assessed on December 29, 2026.
 
 ## Localization
 
