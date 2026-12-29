@@ -3,6 +3,19 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
+## [5.4.0] — 2026-12-29
+
+A minor release: a compact action bar when space is short, and a readable Delete.
+
+### Fixed
+- **The action bar leaves room for the text.** With large text, it covered most of a
+  short text view; it now shows only Done and an Actions menu.
+- **Delete is readable in the confirmation.** It was a pale red; it now uses the
+  normal text color.
+
+### Added
+- **`accessibility.actionsLabel`** replaces the word "Actions".
+
 ## [5.3.3] — 2026-12-29
 
 A patch release: a readable action bar at large text sizes and in dark mode, VoiceOver around tags, and typing color after a tag.
