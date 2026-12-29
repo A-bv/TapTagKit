@@ -117,6 +117,8 @@ In SwiftUI, pass it when you build the view: `TapTagView(text: $text, isSelectin
 - **End of a hashtag:** the next space. Punctuation is part of it, so `#swift` and `#swift,` are different.
 - **Formatting:** fonts, colors and links are kept.
 - **Clean-up:** only when you ask. In SwiftUI, use `TapTextView.cleanedHashtags(in:)`.
+- **Larger text:** the toolbar grows to keep its captions. When they no longer fit, it shows two buttons: **Done**, and **Actions**, a menu with the others.
+- **VoiceOver:** during a selection, it can reach the text around the hashtags, not only the hashtags.
 
 ## Accessibility
 
