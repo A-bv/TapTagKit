@@ -48,14 +48,28 @@ extension TapTextView {
         // confirmation alert can present.
         if let owner { bar.attach(to: owner) }
 
-        // Inset the text so the bar never covers the last line.
+        // Inset the text so the bar never covers the last line. The bar grows taller
+        // as its captions wrap at larger text sizes, up to a capped height past
+        // which it scrolls, and that height isn't known until it lays out at its
+        // real width, so track it: the bar reports its height on first layout and
+        // whenever a width or text-size change re-wraps it (rotation, split view),
+        // and we reserve that much — plus the bar's own margins — measured from the
+        // insets the caller had before.
         insetsBeforeBar = (contentInset, verticalScrollIndicatorInsets)
-        let occlusion = bar.intrinsicContentSize.height + Bar.bottomInset * 2
-        contentInset.bottom += occlusion
-        verticalScrollIndicatorInsets.bottom += occlusion
+        bar.onHeightChange = { [weak self] height in
+            guard let self, let base = self.insetsBeforeBar else { return }
+            let occlusion = height + Bar.bottomInset * 2
+            self.contentInset.bottom = base.content.bottom + occlusion
+            self.verticalScrollIndicatorInsets.bottom = base.indicator.bottom + occlusion
+        }
+        // Reserve a first estimate now, so the inset is already set for a caller
+        // that reads it before the bar's first layout. The callback refines it to
+        // the real, possibly taller, wrapped height once the bar lays out.
+        bar.onHeightChange?(bar.intrinsicContentSize.height)
     }
 
     func dismissActionBar() {
+        activeBar?.onHeightChange = nil
         activeBar?.detach()
         activeBar?.removeFromSuperview()
         activeBar = nil

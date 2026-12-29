@@ -3,26 +3,37 @@ import UIKit
 
 private enum Constants {
     static let cornerRadius: CGFloat = 22
-    static let shadowOpacity = 0.16
+    static let shadowOpacity: Float = 0.16
     static let shadowRadius: CGFloat = 16
     static let shadowOffset: CGFloat = 6
-    static let borderOpacity = 0.28
+    static let borderOpacity: CGFloat = 0.28
+    static let borderWidth: CGFloat = 0.5
     static let stackSpacing: CGFloat = 2
     static let stackInset: CGFloat = 8
     static let buttonHorizontalInset: CGFloat = 4
     static let buttonVerticalInset: CGFloat = 8
     static let imagePadding: CGFloat = 5
     static let prominentBackgroundAlpha = 0.15
+    /// Minimum bar height, used at normal text sizes; the bar grows past it as the
+    /// captions wrap onto more rows at larger sizes.
     static let barHeight: CGFloat = 70
+    /// The most of the surrounding area the bar may fill before it stops growing and
+    /// scrolls its captions instead. Keeps the bar inside the screen and leaves the
+    /// rest of the text visible even at the largest text sizes.
+    static let maxHeightFraction: CGFloat = 0.5
     static let cancelFallback = "Cancel"
-    /// Icon point size used when captions are dropped at large text sizes, so all
-    /// six actions still fit within the narrowest screen.
-    static let iconOnlySize: CGFloat = 26
     /// Minimum tappable width per button, matching Apple's 44pt touch-target size.
     static let minButtonWidth: CGFloat = 44
 }
 
 /// A UIKit container for the SwiftUI action bar presented by ``TapTextView``.
+///
+/// The rounded material background, its border, and its shadow form a fixed panel
+/// that hugs the captions' width and stays centered. Only the captioned buttons
+/// scroll, inside a scroll view clipped to the same rounded shape, so at the largest
+/// text sizes the captions scroll within a panel that itself stays put — not one that
+/// slides and shows a cut edge. The shadow is cast around the panel only, never under
+/// the translucent material, so the material keeps its light tone.
 final class TagActionBar: UIView {
 
     /// One captioned button. `handler` runs on tap.
@@ -64,9 +75,97 @@ final class TagActionBar: UIView {
 
     private(set) var items: [Item]
     private let hostingController: UIHostingController<TagActionBarContent>
+    /// The fixed rounded background: the material and its border. Hugs the captions'
+    /// width, centered, and stays put while the captions scroll over it.
+    private let backgroundView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+    /// Casts the drop shadow around the panel only — masked so none is drawn under the
+    /// translucent material, which would grey it. Sits behind the background.
+    private let shadowView = UIView()
+    private let shadowMask = CAShapeLayer()
+    /// Scrolls the captions when they wrap taller than the capped bar, clipped to the
+    /// panel's rounded shape so nothing shows past the corners.
+    private let scrollView = UIScrollView()
+    /// The width of the rounded panel: the captions' own width, updated as the text
+    /// size or the available width changes. The panel is centered in the bar.
+    private lazy var panelWidth = backgroundView.widthAnchor.constraint(equalToConstant: 0)
 
+    private var lastLaidOutWidth: CGFloat = 0
+    private var lastCapHeight: CGFloat = -1
+
+    /// Reports the bar's real height whenever it changes — first layout, a width
+    /// change, a text-size change, or a resize that moves the cap — so the presenter
+    /// can keep its content inset in step with the bar.
+    var onHeightChange: ((CGFloat) -> Void)?
+    private var lastReportedHeight: CGFloat = -1
+
+    /// The captions' natural size at the current available width: the panel's width
+    /// (so the rounded background hugs the buttons) and the height before the cap.
+    private func fittedContentSize() -> CGSize {
+        let width = bounds.width > 0 ? bounds.width : 10_000
+        let fitted = hostingController.sizeThatFits(
+            in: CGSize(width: width, height: .greatestFiniteMagnitude)
+        )
+        return CGSize(width: ceil(fitted.width), height: max(Constants.barHeight, ceil(fitted.height)))
+    }
+
+    /// The height the captions need laid out at the current width, before the cap.
+    private var naturalHeight: CGFloat { fittedContentSize().height }
+
+    /// As tall as the captions need, but never more than ``cappedHeight`` so the bar
+    /// stays on screen and leaves the text visible; the captions scroll past that.
     override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric, height: Constants.barHeight)
+        CGSize(width: UIView.noIntrinsicMetric, height: min(naturalHeight, cappedHeight))
+    }
+
+    /// The tallest the bar may be: a share of the area it sits in, so it can't grow
+    /// past the screen and bury the text. Unbounded until it has a superview.
+    private var cappedHeight: CGFloat {
+        guard let superview else { return .greatestFiniteMagnitude }
+        let insets = superview.safeAreaInsets
+        let available = superview.bounds.height - insets.top - insets.bottom
+        return max(Constants.barHeight, available * Constants.maxHeightFraction)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // The wrap depends on the width, and the cap on the area the bar sits in,
+        // which both change on rotation or a split-view resize, so recompute the
+        // height when either moves.
+        let cap = cappedHeight
+        if bounds.width != lastLaidOutWidth || cap != lastCapHeight {
+            lastLaidOutWidth = bounds.width
+            lastCapHeight = cap
+            invalidateIntrinsicContentSize()
+        }
+        // Size the rounded panel to the captions' width (never wider than the bar), so
+        // the background hugs the buttons and stays centered instead of filling the
+        // whole width.
+        let panel = min(fittedContentSize().width, bounds.width)
+        if abs(panelWidth.constant - panel) > 0.5 {
+            panelWidth.constant = panel
+        }
+        // Draw the drop shadow at the panel's shape, with the shape punched out so the
+        // shadow falls only around the edges — never under the translucent material.
+        let shape = CGRect(x: 0, y: 0, width: panel, height: bounds.height)
+        let rounded = UIBezierPath(roundedRect: shape, cornerRadius: Constants.cornerRadius)
+        shadowView.layer.shadowPath = rounded.cgPath
+        let spread = Constants.shadowRadius * 3
+        let cutout = UIBezierPath(rect: shape.insetBy(dx: -spread, dy: -spread))
+        cutout.append(rounded)
+        shadowMask.path = cutout.cgPath
+        // Report the real, capped height so the presenter can reserve room for it.
+        let height = intrinsicContentSize.height
+        if abs(height - lastReportedHeight) > 0.5 {
+            lastReportedHeight = height
+            onHeightChange?(height)
+        }
+    }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        if traitCollection.preferredContentSizeCategory != previous?.preferredContentSizeCategory {
+            invalidateIntrinsicContentSize()
+        }
     }
 
     init(items: [Item], tint: UIColor) {
@@ -76,17 +175,78 @@ final class TagActionBar: UIView {
         )
         super.init(frame: .zero)
 
+        if #available(iOS 16.0, *) {
+            hostingController.sizingOptions = .intrinsicContentSize
+        }
         translatesAutoresizingMaskIntoConstraints = false
+        // The shadow spills past the panel, so the bar must not clip its subviews.
+        clipsToBounds = false
+
+        // The drop shadow, cast around the panel only. Its mask (set each layout)
+        // punches the panel's shape out, so no shadow is drawn under the material.
+        shadowView.translatesAutoresizingMaskIntoConstraints = false
+        shadowView.backgroundColor = .clear
+        shadowView.layer.shadowColor = UIColor.black.cgColor
+        shadowView.layer.shadowOpacity = Constants.shadowOpacity
+        shadowView.layer.shadowRadius = Constants.shadowRadius
+        shadowView.layer.shadowOffset = CGSize(width: 0, height: Constants.shadowOffset)
+        shadowMask.fillRule = .evenOdd
+        shadowView.layer.mask = shadowMask
+        addSubview(shadowView)
+
+        // The fixed rounded material and its border, hugging the panel width.
+        backgroundView.translatesAutoresizingMaskIntoConstraints = false
+        backgroundView.layer.cornerRadius = Constants.cornerRadius
+        backgroundView.layer.cornerCurve = .continuous
+        backgroundView.clipsToBounds = true
+        backgroundView.layer.borderWidth = Constants.borderWidth
+        backgroundView.layer.borderColor = UIColor.white
+            .withAlphaComponent(Constants.borderOpacity).cgColor
+        addSubview(backgroundView)
+
+        // The scrolling captions, clipped to the same rounded shape.
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.backgroundColor = .clear
+        scrollView.layer.cornerRadius = Constants.cornerRadius
+        scrollView.layer.cornerCurve = .continuous
+        scrollView.clipsToBounds = true
+        scrollView.showsHorizontalScrollIndicator = false
+        scrollView.alwaysBounceHorizontal = false
+        scrollView.alwaysBounceVertical = false
+        scrollView.delaysContentTouches = false
+        addSubview(scrollView)
 
         let hostedView = hostingController.view!
         hostedView.backgroundColor = .clear
         hostedView.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(hostedView)
+        scrollView.addSubview(hostedView)
+
+        let content = scrollView.contentLayoutGuide
+        let frame = scrollView.frameLayoutGuide
         NSLayoutConstraint.activate([
-            hostedView.topAnchor.constraint(equalTo: topAnchor),
-            hostedView.bottomAnchor.constraint(equalTo: bottomAnchor),
-            hostedView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            hostedView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            // The panel: centered, hugging the captions' width (set in layout), top to
+            // bottom of the bar. The shadow and scroll view match its frame.
+            backgroundView.topAnchor.constraint(equalTo: topAnchor),
+            backgroundView.bottomAnchor.constraint(equalTo: bottomAnchor),
+            backgroundView.centerXAnchor.constraint(equalTo: centerXAnchor),
+            panelWidth,
+
+            shadowView.topAnchor.constraint(equalTo: backgroundView.topAnchor),
+            shadowView.bottomAnchor.constraint(equalTo: backgroundView.bottomAnchor),
+            shadowView.leadingAnchor.constraint(equalTo: backgroundView.leadingAnchor),
+            shadowView.trailingAnchor.constraint(equalTo: backgroundView.trailingAnchor),
+
+            scrollView.topAnchor.constraint(equalTo: backgroundView.topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: backgroundView.bottomAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: backgroundView.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: backgroundView.trailingAnchor),
+
+            hostedView.topAnchor.constraint(equalTo: content.topAnchor),
+            hostedView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            hostedView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            hostedView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            // Only scroll vertically: the captions fill the panel's width and wrap.
+            hostedView.widthAnchor.constraint(equalTo: frame.widthAnchor),
         ])
     }
 
@@ -118,22 +278,16 @@ private struct TagActionBarContent: View {
     @State private var pendingConfirmation: TagActionBar.Item?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Just the captioned buttons: the material, border and shadow are the bar's
+    /// fixed background, so this content is transparent and free to scroll.
     var body: some View {
         adaptiveRow
             .padding(Constants.stackInset)
-            .background(
-                .ultraThinMaterial,
-                in: RoundedRectangle(cornerRadius: Constants.cornerRadius, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: Constants.cornerRadius, style: .continuous)
-                    .stroke(.white.opacity(Constants.borderOpacity), lineWidth: 0.5)
-            }
-            .shadow(
-                color: .black.opacity(Constants.shadowOpacity),
-                radius: Constants.shadowRadius,
-                y: Constants.shadowOffset
-            )
+            // Size to the captions, not the full width, so the bar's rounded panel
+            // hugs the buttons; a floor keeps it from collapsing below one row.
+            .frame(minHeight: Constants.barHeight)
+            // Measure by the captions alone, never the host's safe area, so the bar's
+            // height is the same wherever it is placed.
             .ignoresSafeArea()
             .alert(item: $pendingConfirmation) { item in
                 Alert(
@@ -144,31 +298,43 @@ private struct TagActionBarContent: View {
             }
     }
 
-    /// Shows captioned buttons when they fit the bar's width and drops to icons
-    /// alone (the captions stay as VoiceOver labels) when they would not, so the
-    /// bar never grows wider than the screen at large Dynamic Type sizes.
+    /// Keeps every caption visible. The buttons sit in one row while it fits the
+    /// bar's width, then wrap into rows of three, two, and finally one as the text
+    /// grows, so the bar gets taller (and scrolls past its cap) instead of running
+    /// past the screen edge.
     @ViewBuilder
     private var adaptiveRow: some View {
         if #available(iOS 16.0, *) {
             ViewThatFits(in: .horizontal) {
-                row(labeled: true)
-                row(labeled: false)
+                grid(columns: items.count)
+                grid(columns: 3)
+                grid(columns: 2)
+                grid(columns: 1)
             }
         } else {
-            row(labeled: !dynamicTypeSize.isAccessibilitySize)
+            grid(columns: dynamicTypeSize.isAccessibilitySize ? 2 : items.count)
         }
     }
 
-    private func row(labeled: Bool) -> some View {
-        HStack(spacing: Constants.stackSpacing) {
-            ForEach(items) { item in
-                actionButton(for: item, labeled: labeled)
+    /// Lays the captioned buttons out in rows of at most `columns`.
+    private func grid(columns: Int) -> some View {
+        let perRow = max(1, columns)
+        let chunks = stride(from: 0, to: items.count, by: perRow).map { start in
+            Array(items[start..<min(start + perRow, items.count)])
+        }
+        return VStack(spacing: Constants.stackSpacing) {
+            ForEach(Array(chunks.enumerated()), id: \.offset) { _, rowItems in
+                HStack(spacing: Constants.stackSpacing) {
+                    ForEach(rowItems) { item in
+                        actionButton(for: item)
+                    }
+                }
             }
         }
         .fixedSize(horizontal: true, vertical: false)
     }
 
-    private func actionButton(for item: TagActionBar.Item, labeled: Bool) -> some View {
+    private func actionButton(for item: TagActionBar.Item) -> some View {
         let tint = Color(uiColor: item.tint ?? defaultTint)
 
         return Button {
@@ -180,16 +346,12 @@ private struct TagActionBarContent: View {
         } label: {
             VStack(spacing: Constants.imagePadding) {
                 Image(systemName: item.symbol)
-                    .font(labeled ? nil : .system(size: Constants.iconOnlySize))
                     .foregroundColor(tint)
-                if labeled {
-                    Text(item.caption)
-                        .font(.caption2.weight(.medium))
-                        .lineLimit(1)
-                        .foregroundColor(.primary)
-                }
+                Text(item.caption)
+                    .font(.caption2.weight(.medium))
+                    .lineLimit(1)
+                    .foregroundColor(.primary)
             }
-            .frame(maxHeight: .infinity)
             .padding(.horizontal, Constants.buttonHorizontalInset)
             .padding(.vertical, Constants.buttonVerticalInset)
             .frame(minWidth: Constants.minButtonWidth)
