@@ -8,7 +8,7 @@
 ![SPM](https://img.shields.io/badge/SPM-compatible-success)
 [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey)](LICENSE)
 
-From the toolbar, the user can copy, cut, group at the top or delete the selected hashtags.
+From the toolbar, the user can copy, cut, group at the top, deselect or delete the selected hashtags.
 
 <p align="center">
   <img src=".github/demo.gif" alt="Selecting hashtags in a text view, then grouping them at the top" width="380">
