@@ -62,24 +62,70 @@ extension TapTextView {
         // confirmation alert can present.
         if let owner { bar.attach(to: owner) }
 
-        // Inset the text so the bar never covers the last line. The bar grows taller
-        // as its captions wrap at larger text sizes, up to the point where they would
-        // take more than a third of the text and it collapses to the menu, and that
-        // height isn't known until it lays out at its real width, so track it: the bar
-        // reports its height on first layout and whenever a width or text-size change
-        // re-wraps it (rotation, split view), and we reserve that much — plus the bar's
-        // own margins — measured from the insets the caller had before.
+        // Keep the text clear of the bar. The bar reports its height on first layout
+        // and whenever a width or text-size change re-wraps it (rotation, split view).
+        // We reserve, through the content inset, only what the bar still covers of the
+        // text — nothing once a host has moved its text to end above the bar — and tell
+        // such a host, through the delegate and `actionBarHeight`, the room the bar needs.
         insetsBeforeBar = (contentInset, verticalScrollIndicatorInsets)
         bar.onHeightChange = { [weak self] height in
-            guard let self, let base = self.insetsBeforeBar else { return }
-            let occlusion = height + Bar.bottomInset * 2
-            self.contentInset.bottom = base.content.bottom + occlusion
-            self.verticalScrollIndicatorInsets.bottom = base.indicator.bottom + occlusion
+            self?.actionBarDidReportHeight(height)
         }
-        // Reserve a first estimate now, so the inset is already set for a caller
-        // that reads it before the bar's first layout. The callback refines it to
-        // the real, possibly taller, wrapped height once the bar lays out.
+        // Reserve a first estimate now, so the inset is already set for a caller that
+        // reads it before the bar's first layout. The callback refines it once it lays out.
         bar.onHeightChange?(bar.intrinsicContentSize.height)
+    }
+
+    /// Reacts to the bar reporting a new height: reserves only what the bar still covers
+    /// of the text — zero once a host has moved its text above the bar — and, when the
+    /// footprint changes, updates ``actionBarHeight`` and notifies the delegate.
+    private func actionBarDidReportHeight(_ height: CGFloat) {
+        reserveSpaceForActiveBar(height: height)
+        let occlusion = barOcclusion(for: height)
+        guard abs(occlusion - actionBarHeight) > 0.5 else { return }
+        actionBarHeight = occlusion
+        tagDelegate?.tapTextView(self, didChangeActionBarHeight: occlusion)
+    }
+
+    /// Reserves, through the content inset, only what the bar still covers of the text —
+    /// nothing once a host has moved its text to end above the bar. Called when the bar
+    /// reports a height and from `layoutSubviews`, so a host resizing this view re-measures
+    /// the overlap. Writes only on a real change, so setting the inset can't thrash layout.
+    func reserveSpaceForActiveBar(height: CGFloat) {
+        guard let base = insetsBeforeBar else { return }
+        let cover = min(barOcclusion(for: height), barCover(barHeight: height))
+        let contentTarget = base.content.bottom + cover
+        if abs(contentInset.bottom - contentTarget) > 0.5 { contentInset.bottom = contentTarget }
+        let indicatorTarget = base.indicator.bottom + cover
+        if abs(verticalScrollIndicatorInsets.bottom - indicatorTarget) > 0.5 {
+            verticalScrollIndicatorInsets.bottom = indicatorTarget
+        }
+    }
+
+    /// The vertical space the bar occupies at the bottom: its reported height plus a
+    /// margin above and below. The most it can cover of the text, and the room a host
+    /// leaves to lay its text out above it.
+    func barOcclusion(for height: CGFloat) -> CGFloat {
+        height + Bar.bottomInset * 2
+    }
+
+    /// How much of this text view's frame the bar overlaps, in window space: the text's
+    /// bottom reaching below the bar's top (past the margin gap), clamped to zero. Zero
+    /// once a host ends its text above the bar; the full footprint when the geometry is
+    /// unknown, so a caller that reads the inset before first layout still gets room.
+    func barCover(barHeight: CGFloat) -> CGFloat {
+        guard let bar = activeBar, let host = bar.superview, let window, let superview else {
+            return barOcclusion(for: barHeight)
+        }
+        let safeBottom = host.bounds.maxY - host.safeAreaInsets.bottom
+        let barTopInHost = safeBottom - barOcclusion(for: barHeight)
+        let barTopInWindow = host.convert(CGPoint(x: 0, y: barTopInHost), to: window).y
+        let safeBottomInWindow = host.convert(CGPoint(x: 0, y: safeBottom), to: window).y
+        let textBottomInWindow = superview.convert(frame, to: window).maxY
+        // The bar floats above the home indicator, so the strip below the safe-area bottom
+        // is never under it: clamp the text's bottom there, so a full-bleed text view and
+        // one that stops at the safe area measure the same overlap (and the same budget).
+        return max(0, min(textBottomInWindow, safeBottomInWindow) - barTopInWindow)
     }
 
     func dismissActionBar() {
@@ -91,6 +137,11 @@ extension TapTextView {
             contentInset = saved.content
             verticalScrollIndicatorInsets = saved.indicator
             insetsBeforeBar = nil
+        }
+        // Tell a host that laid its text out above the bar that the room is free again.
+        if actionBarHeight != 0 {
+            actionBarHeight = 0
+            tagDelegate?.tapTextView(self, didChangeActionBarHeight: 0)
         }
     }
 
@@ -105,15 +156,28 @@ extension TapTextView {
         return nil
     }
 
-    /// The height of this text view actually on screen — its frame clipped to the
-    /// window — so the action bar caps to a share of what the user can see of the
-    /// text, not of the whole view controller view it floats in. The package tracks
-    /// no keyboard of its own; a host that avoids the keyboard shrinks this frame, so
-    /// the keyboard is accounted for without the package second-guessing the host.
+    /// The height of this text view the action bar budgets its captions against —
+    /// from the text's top down to the host's safe-area bottom (the bar floats above
+    /// the home indicator, so the strip below it never counts). The bar caps wrapped
+    /// captions to a share of this, so under a tall header it collapses to the menu
+    /// rather than bury a short text view, instead of measuring against the whole host.
+    ///
+    /// It is fixed by the text's top and the safe-area bottom alone — never the bar's
+    /// own height, nor where the text's frame ends. That invariance is deliberate: a
+    /// host that insets its text to clear the bar can't shrink the budget, flip the
+    /// layout, change the bar's height, and feed back; and a text frame that lands a
+    /// layout pass late (a container sizing it) can't nudge the budget a point and set
+    /// the bar re-measuring without end — the hang seen at the largest text size. The
+    /// one cost: a text view whose bottom stops well above the bar is budgeted as if it
+    /// reached it, so its captions may not collapse to the menu as early.
     func visibleHeightForBar() -> CGFloat {
         guard let superview, let window else { return bounds.height }
         let onScreen = superview.convert(frame, to: window).intersection(window.bounds)
-        return onScreen.isNull ? bounds.height : onScreen.height
+        guard let host = activeBar?.superview, !onScreen.isNull else {
+            return onScreen.isNull ? bounds.height : onScreen.height
+        }
+        let safeBottom = host.bounds.maxY - host.safeAreaInsets.bottom
+        return max(0, host.convert(CGPoint(x: 0, y: safeBottom), to: window).y - onScreen.minY)
     }
 
     public override func willMove(toWindow newWindow: UIWindow?) {

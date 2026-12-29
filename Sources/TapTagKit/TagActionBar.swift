@@ -118,7 +118,9 @@ final class TagActionBar: UIView {
     /// change, a text-size change, or a resize that moves the cap — so the presenter
     /// can keep its content inset in step with the bar.
     var onHeightChange: ((CGFloat) -> Void)?
-    private var lastReportedHeight: CGFloat = -1
+    /// The height last handed to ``onHeightChange``; the presenter reads it to measure
+    /// the bar's footprint without waiting on a fresh layout. `-1` until first reported.
+    private(set) var lastReportedHeight: CGFloat = -1
 
     /// The bar's height: the fitted height of the chosen layout, measured in
     /// ``recomputeContent()`` whenever the width, the budget, or the text size changes.

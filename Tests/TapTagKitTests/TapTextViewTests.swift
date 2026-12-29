@@ -105,7 +105,11 @@ final class TapTextViewTests: XCTestCase {
         window.rootViewController = host
         window.makeKeyAndVisible()
 
-        let textView = TapTextView()
+        // A text view that fills its host, so it runs under the floating bar: only then
+        // does the bar cover text to reserve room for (a short view clear of the bar
+        // needs none). The frame also lets the bar measure what it actually overlaps.
+        let textView = TapTextView(frame: host.view.bounds)
+        textView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         host.view.addSubview(textView)
         let before = textView.contentInset.bottom
 

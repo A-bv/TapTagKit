@@ -14,6 +14,13 @@ public protocol TapTextViewDelegate: AnyObject {
     /// A tag left the selection (a tap, ``TapTextView/deselectTag(_:)``,
     /// ``TapTextView/clearSelection()``, or a cut/delete that removed it).
     func tapTextView(_ textView: TapTextView, didDeselect tag: String)
+    /// The space the action bar occupies at the bottom changed — the bar appeared
+    /// or re-wrapped (first layout, rotation, split view, a Dynamic Type change), or
+    /// was dismissed (`0`). A host that lays its own text frame out above the bar can
+    /// read `height` (also ``TapTextView/actionBarHeight``) and reserve exactly that
+    /// much; the package already keeps its own content clear of the bar, so a host
+    /// that does nothing needs none of this.
+    func tapTextView(_ textView: TapTextView, didChangeActionBarHeight height: CGFloat)
 }
 
 public extension TapTextViewDelegate {
@@ -22,6 +29,7 @@ public extension TapTextViewDelegate {
     func tapTextViewDidChangeText(_ textView: TapTextView) {}
     func tapTextView(_ textView: TapTextView, didSelect tag: String) {}
     func tapTextView(_ textView: TapTextView, didDeselect tag: String) {}
+    func tapTextView(_ textView: TapTextView, didChangeActionBarHeight height: CGFloat) {}
 }
 
 /// A `UITextView` whose hashtags become tappable: enter selection mode, tap a
@@ -150,6 +158,12 @@ public class TapTextView: UITextView {
     var activeBar: TagActionBar?
     /// The text insets before the bar pushed the content up; restored on dismiss.
     var insetsBeforeBar: (content: UIEdgeInsets, indicator: UIEdgeInsets)?
+    /// The vertical space the action bar occupies at the bottom — its height plus
+    /// its margins — or `0` when no bar is shown. A host that lays its text frame out
+    /// above the bar reserves this much; see ``TapTextViewDelegate`` for the change
+    /// callback. The package already keeps its own content clear, so reading this is
+    /// only for a host that positions the text itself.
+    public internal(set) var actionBarHeight: CGFloat = 0
 
     private func installTapRecognizer() {
         tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(tapResponse(recognizer:)))
@@ -358,6 +372,11 @@ public class TapTextView: UITextView {
     public override func layoutSubviews() {
         super.layoutSubviews()
         updateAccessibilityElementsForLayout()
+        // Re-measure the bar's overlap when a host resizes this view — e.g. it ends the
+        // text above the bar — so the reserved inset drops to match and never double-gaps.
+        if let bar = activeBar, bar.lastReportedHeight > 0 {
+            reserveSpaceForActiveBar(height: bar.lastReportedHeight)
+        }
     }
 
     // MARK: - Tag actions
