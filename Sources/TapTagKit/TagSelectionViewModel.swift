@@ -131,18 +131,7 @@ final class TagSelectionViewModel {
             guard let regex = tagRegex(for: tag) else { continue }
             let ns = result.string as NSString
             let matches = regex.matches(in: result.string, range: NSRange(location: 0, length: ns.length))
-            // Delete from the end so earlier ranges stay valid as we mutate.
-            for match in matches.reversed() {
-                var range = match.range
-                let after = range.location + range.length
-                if after < ns.length, ns.character(at: after) == Constants.spaceCharacter {
-                    range.length += 1                       // swallow the trailing space
-                } else if range.location > 0, ns.character(at: range.location - 1) == Constants.spaceCharacter {
-                    range.location -= 1                      // else swallow the leading space
-                    range.length += 1
-                }
-                result.deleteCharacters(in: range)
-            }
+            deleteSwallowingSeparator(matches.map(\.range), from: result)
         }
         return result
     }
@@ -208,21 +197,7 @@ final class TagSelectionViewModel {
         }
 
         let result = NSMutableAttributedString(attributedString: text)
-        // Delete from the end so earlier ranges stay valid, swallowing one
-        // separator space per tag: the trailing one, or else the leading one
-        // when the tag ends a line or the text, so no double or dangling space
-        // is left behind.
-        for var range in rangesToRemove.reversed() {
-            let current = result.string as NSString
-            let after = range.location + range.length
-            if after < current.length, current.character(at: after) == Constants.spaceCharacter {
-                range.length += 1
-            } else if range.location > 0, current.character(at: range.location - 1) == Constants.spaceCharacter {
-                range.location -= 1
-                range.length += 1
-            }
-            result.deleteCharacters(in: range)
-        }
+        deleteSwallowingSeparator(rangesToRemove, from: result)
 
         // Belt and braces: drop a space left dangling at the very end, but only
         // when the text had no trailing space of its own, so a caller's
@@ -249,6 +224,24 @@ final class TagSelectionViewModel {
     /// The index of a selected tag matching `word` case-insensitively, or nil.
     private func indexOfSelectedTag(_ word: String) -> Int? {
         selectedTags.firstIndex { $0.caseInsensitiveCompare(word) == .orderedSame }
+    }
+
+    /// Deletes `ranges` from `result`, each swallowing one adjacent separator
+    /// space — the trailing one when present, else the leading one — so no mid-line
+    /// double space and no dangling edge space is left where a tag was. Works from
+    /// the end so the earlier ranges stay valid as the string shrinks.
+    private func deleteSwallowingSeparator(_ ranges: [NSRange], from result: NSMutableAttributedString) {
+        for var range in ranges.reversed() {
+            let ns = result.string as NSString
+            let after = range.location + range.length
+            if after < ns.length, ns.character(at: after) == Constants.spaceCharacter {
+                range.length += 1
+            } else if range.location > 0, ns.character(at: range.location - 1) == Constants.spaceCharacter {
+                range.location -= 1
+                range.length += 1
+            }
+            result.deleteCharacters(in: range)
+        }
     }
 
     /// Matches `#tag` only as a whole whitespace-delimited token, so `#sun`

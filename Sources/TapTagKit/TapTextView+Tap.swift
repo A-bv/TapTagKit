@@ -30,7 +30,7 @@ extension TapTextView {
         let string = text ?? ""
         var closest: (word: String, distance: CGFloat)?
         for token in viewModel.hashtagTokens(in: string) {
-            for rect in tokenLineRects(for: token.range) {
+            for rect in lineRects(for: token.range) {
                 let distance = rect.distance(to: point)
                 if distance == 0 { return token.word }
                 if closest == nil || distance < closest!.distance {
@@ -40,16 +40,6 @@ extension TapTextView {
         }
         guard let closest, closest.distance <= Self.tapMargin else { return nil }
         return closest.word
-    }
-
-    /// The non-empty glyph rectangles of a token, one per line it spans, so a
-    /// tag wrapped onto a second line is reachable on every line. `firstRect`
-    /// alone would return only the first line.
-    private func tokenLineRects(for range: NSRange) -> [CGRect] {
-        guard let start = position(from: beginningOfDocument, offset: range.location),
-              let end = position(from: start, offset: range.length),
-              let textRange = textRange(from: start, to: end) else { return [] }
-        return selectionRects(for: textRange).map(\.rect).filter { !$0.isNull && !$0.isEmpty }
     }
 }
 
