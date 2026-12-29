@@ -445,13 +445,29 @@ public class TapTextView: UITextView {
         refreshAccessibilityIfNeeded()
     }
 
-    /// Stops text typed right after a highlighted tag from inheriting its colors.
+    /// Stops text typed right after a highlighted tag from wearing the tag's
+    /// highlight colors, while leaving the app's own colors untouched. UIKit seeds
+    /// the typing attributes from the character before the caret, keeping only
+    /// standard attributes and dropping our marker, so the injected background and
+    /// selected text color leak in with nothing in the typing attributes to tell
+    /// them from the app's own colors. We read the marker straight from that
+    /// character in the live text instead: where it is a highlighted tag the colors
+    /// are ours, so they are put back to the tag's originals (removed where the tag
+    /// had none); where it is not, the colors are the app's own and are left alone,
+    /// so newly typed text does not fall back to the default black.
     private func clearTypingOverlay() {
-        typingAttributes.removeValue(forKey: Self.highlightKey)
-        typingAttributes.removeValue(forKey: .backgroundColor)
-        if let foreground = typingAttributes[.foregroundColor] as? UIColor,
-           foreground.isEqual(configuration.selectedTagTextColor) {
-            typingAttributes.removeValue(forKey: .foregroundColor)
+        let text = attributedText ?? NSAttributedString()
+        let caret = selectedRange.location
+        let index = caret > 0 ? caret - 1 : caret
+        guard index < text.length,
+              let original = text.attribute(Self.highlightKey, at: index, effectiveRange: nil)
+                as? [NSAttributedString.Key: Any] else { return }
+        for key in [NSAttributedString.Key.backgroundColor, .foregroundColor] {
+            if let value = original[key] {
+                typingAttributes[key] = value
+            } else {
+                typingAttributes.removeValue(forKey: key)
+            }
         }
     }
 

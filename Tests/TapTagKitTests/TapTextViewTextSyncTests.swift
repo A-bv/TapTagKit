@@ -294,6 +294,26 @@ final class TapTextViewTextSyncTests: XCTestCase {
                           "text typed after a selected tag must not inherit the highlight color")
     }
 
+    func testSelectingATag_keepsTheAppsTextColorForTypingAfterTheTag() {
+        let textView = TapTextView()
+        // An app whose text is white, say on a dark background. The selected-tag text
+        // color is also white by default, so clearing the typing overlay must not
+        // conflate the two and drop the color, which would make text typed next fall
+        // back to black.
+        let appTextColor = UIColor.white
+        textView.attributedText = NSAttributedString(
+            string: "#swift here", attributes: [.foregroundColor: appTextColor])
+        // Put the caret right after the tag, where typed text inherits its colors.
+        textView.selectedRange = NSRange(location: 6, length: 0)
+
+        textView.selectTag("swift")
+
+        let foreground = textView.typingAttributes[.foregroundColor] as? UIColor
+        XCTAssertEqual(
+            foreground, appTextColor,
+            "text typed after a selected tag must keep the app's text color, not fall back to black")
+    }
+
     // MARK: - SwiftUI host (through updateUIView)
 
     func testSwiftUIHost_rendersBoundTextThroughUpdateUIView() {
