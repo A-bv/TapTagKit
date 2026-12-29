@@ -196,6 +196,7 @@ public class TapTextView: UITextView {
         setEditingSuspended(false)
         accessibilityHint = nil
         dismissActionBar()
+        resetAccessibilityLayoutTracking()
         postAccessibilityModeChange()
         tagDelegate?.tapTextViewDidFinishSelection(self)
     }
@@ -314,13 +315,29 @@ public class TapTextView: UITextView {
     /// Held here so UIKit's multi-call read of `accessibilityElements` does not
     /// free the elements mid-enumeration, which left only the last one reachable.
     var cachedTagElements: [TagAccessibilityElement]?
+    /// The runs of non-tag text read while selecting, kept so their frames refresh
+    /// on scroll alongside the tags, and reused across selection changes.
+    var cachedTextRuns: [TextRunAccessibilityElement] = []
+    /// The text and width the cached runs were measured for, so a selection toggle
+    /// (same text and width) reuses them instead of measuring every character again.
+    var cachedTextRunsText: String?
+    var cachedTextRunsWidth: CGFloat = -1
+    /// The width the runs were last laid out at, so a width change rebuilds their
+    /// line split while a scroll only refreshes their frames.
+    var lastAccessibilityLayoutWidth: CGFloat = -1
+    /// The size category the runs were laid out at, so a text-size change (same
+    /// width, new wrap) rebuilds the split too.
+    var lastAccessibilityCategory: UIContentSizeCategory = .unspecified
+    /// What UIKit is handed: the non-tag text runs and the tag buttons interleaved
+    /// in reading order.
+    var cachedSelectionElements: [Any]?
 
     public override var accessibilityElements: [Any]? {
         get {
             guard isSelecting else { return super.accessibilityElements }
-            if let cachedTagElements { return cachedTagElements }
-            let built = buildTagAccessibilityElements()
-            cachedTagElements = built
+            if let cachedSelectionElements { return cachedSelectionElements }
+            let built = buildSelectionAccessibilityElements()
+            cachedSelectionElements = built
             return built
         }
         set { super.accessibilityElements = newValue }
@@ -328,7 +345,7 @@ public class TapTextView: UITextView {
 
     public override func layoutSubviews() {
         super.layoutSubviews()
-        refreshTagAccessibilityElementFrames()
+        updateAccessibilityElementsForLayout()
     }
 
     // MARK: - Highlighting
@@ -402,6 +419,10 @@ public class TapTextView: UITextView {
             }
         }
         guard !result.isEqual(to: attributedText) else { return }
+        // A highlight-only change (a selection toggle) leaves the text and its
+        // layout alone, so the non-tag runs can be reused; only a rewrite (group,
+        // delete, clean-up) changes the text and needs them measured again.
+        let textChanged = (text ?? "") != result.string
         // Reassigning attributedText collapses the caret to the end, so save and
         // restore it with the scroll offset on the highlight path, where the text
         // content is unchanged. The rewrite paths pass preservingScroll: false and
@@ -416,7 +437,11 @@ public class TapTextView: UITextView {
         // Clear the typing overlay last: restoring the selection above reloads
         // typingAttributes from the tag before the caret, undoing an earlier clear.
         clearTypingOverlay()
-        invalidateTagAccessibilityElements()
+        if textChanged {
+            invalidateTagAccessibilityElements()
+        } else {
+            invalidateHighlightAccessibilityElements()
+        }
         refreshAccessibilityIfNeeded()
     }
 
