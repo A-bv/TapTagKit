@@ -3,6 +3,26 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
+## [5.5.0] — 2026-12-30
+
+A minor release: text that clears the toolbar, a toolbar the Headings rotor reaches,
+VoiceOver in your content's language, and an emphasized safe choice in the Delete confirmation.
+
+### Added
+- **`actionBarHeight` and `tapTextView(_:didChangeActionBarHeight:)`** report the room the
+  toolbar takes, so a host can lay its own text out above it instead of behind it.
+- **`accessibility.actionsSectionLabel`** names the toolbar as a VoiceOver section, so the
+  Headings rotor jumps straight to it past every selected tag.
+- **`accessibility.language`** sets the VoiceOver language for the tags and surrounding text,
+  so your content is read in its own voice, not the device's accent. In English, `#` is read
+  as "hashtag".
+- **`accessibility.restingSummary`** makes VoiceOver say one short line, e.g. "42 hashtags",
+  instead of the whole list. `accessibility.editHint` replaces the hint that follows it.
+- **`tapTextViewPerformEscape(_:)`** lets an app close its screen with VoiceOver's two-finger
+  Z, once the keyboard is closed and the selection has ended.
+- **`highlightsCancelInConfirmation`** emphasizes Cancel, the safe choice, in the Delete
+  confirmation on iOS 26, so the two-choice alert has one highlighted button.
+
 ## [5.4.0] — 2026-12-29
 
 A minor release: a compact action bar when space is short, and a readable Delete.
