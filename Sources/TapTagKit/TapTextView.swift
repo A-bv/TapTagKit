@@ -87,6 +87,12 @@ public class TapTextView: UITextView {
             /// "hashtag sea" rather than "number sign sea". Set it to "" to speak
             /// the bare word. The visible `#` is unaffected.
             public var spokenHashtagWord = L.hashtag
+            /// A BCP-47 language code (e.g. `"en"`, `"fr"`) for the tags and surrounding
+            /// text VoiceOver reads, so it speaks them in that language's voice rather than
+            /// the device's. Set it to the language your content is written in — otherwise
+            /// English hashtags on, say, a French device are read with a French accent. `nil`
+            /// (the default) leaves VoiceOver on the device's own voice, exactly as before.
+            public var language: String?
             public init() {}
         }
 
@@ -114,6 +120,10 @@ public class TapTextView: UITextView {
             if activeBar != nil, barInputsDiffer(from: oldValue) {
                 refreshActionBar()
             }
+            if configuration.accessibility.language != oldValue.accessibility.language
+                || configuration.accessibility.spokenHashtagWord != oldValue.accessibility.spokenHashtagWord {
+                refreshLanguage()
+            }
             // Accessibility strings such as the spoken hashtag word can change
             // without altering the highlight, so rebuild the exposed elements too.
             invalidateTagAccessibilityElements()
@@ -131,7 +141,11 @@ public class TapTextView: UITextView {
     /// persist at any time. While a session is active `attributedText` carries
     /// the highlight overlay, so read this instead to recover the clean text
     /// without ending the session.
-    public var cleanAttributedText: NSAttributedString { cleanText }
+    public var cleanAttributedText: NSAttributedString {
+        let clean = NSMutableAttributedString(attributedString: cleanText)
+        Self.removeLanguage(from: clean)
+        return clean
+    }
 
     // MARK: - Init
 
@@ -182,6 +196,9 @@ public class TapTextView: UITextView {
         NotificationCenter.default.addObserver(
             self, selector: #selector(handleUserTextChange),
             name: UITextView.textDidChangeNotification, object: self)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(markLanguageOfNewText),
+            name: NSTextStorage.willProcessEditingNotification, object: textStorage)
     }
 
     @objc private func handleUserTextChange() {

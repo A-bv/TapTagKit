@@ -135,6 +135,8 @@ In English and French. You can replace any text:
 config.accessibility.copyLabel = "Kopieren"
 ```
 
+Set `config.accessibility.language`, e.g. to `"en"`, so VoiceOver reads the hashtags with the right accent.
+
 ## Architecture
 
 The library is one UIKit text view, with a thin wrapper for SwiftUI:

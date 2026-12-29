@@ -15,6 +15,7 @@ extension TapTextView {
     /// Builds one element per hashtag occurrence; the overlay cache keeps them
     /// stable across UIKit's multi-call reads.
     func buildTagAccessibilityElements() -> [TagAccessibilityElement] {
+        let language = configuration.accessibility.language
         return viewModel.hashtagTokens(in: text ?? "").map { token in
             TagAccessibilityElement(
                 container: self,
@@ -22,7 +23,8 @@ extension TapTextView {
                 range: token.range,
                 frame: accessibilityFrame(for: token.range),
                 isSelected: viewModel.isSelected(token.word),
-                spokenLabel: spokenHashtagName(token.word)
+                spokenLabel: spokenHashtagName(token.word),
+                language: language
             ) { [weak self] word in
                 self?.processTappedWord(tappedWord: word)
             }
@@ -161,6 +163,7 @@ extension TapTextView {
         guard range.length > 0, let content = text else { return [] }
         let string = content as NSString
         guard NSMaxRange(range) <= string.length else { return [] }
+        let language = configuration.accessibility.language
 
         var runs: [TextRunAccessibilityElement] = []
         var runStart = range.location
@@ -175,7 +178,7 @@ extension TapTextView {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard !label.isEmpty else { return }
             runs.append(TextRunAccessibilityElement(
-                container: self, range: runRange, label: label, frame: runFrame))
+                container: self, range: runRange, label: label, frame: runFrame, language: language))
         }
 
         for index in range.location..<NSMaxRange(range) {
@@ -236,10 +239,11 @@ extension TapTextView {
 final class TextRunAccessibilityElement: UIAccessibilityElement {
     let range: NSRange
 
-    init(container: Any, range: NSRange, label: String, frame: CGRect) {
+    init(container: Any, range: NSRange, label: String, frame: CGRect, language: String?) {
         self.range = range
         super.init(accessibilityContainer: container)
         accessibilityLabel = label
+        accessibilityLanguage = language
         accessibilityTraits = .staticText
         accessibilityFrameInContainerSpace = frame
     }

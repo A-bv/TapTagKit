@@ -17,6 +17,7 @@ final class TagAccessibilityElement: UIAccessibilityElement {
         frame: CGRect,
         isSelected: Bool,
         spokenLabel: String,
+        language: String?,
         onActivate: @escaping (String) -> Void
     ) {
         self.word = word
@@ -26,6 +27,9 @@ final class TagAccessibilityElement: UIAccessibilityElement {
         // Spoken form, e.g. "hashtag sea" — not "#sea", which VoiceOver reads as
         // "number sign sea". The visible text keeps its `#`.
         accessibilityLabel = spokenLabel
+        // Read in the content's own language, so an English tag isn't spoken in the
+        // device's accent; nil leaves VoiceOver on the device voice.
+        accessibilityLanguage = language
         accessibilityFrameInContainerSpace = frame
         // `.selected` makes VoiceOver announce "selected"; `.button` prompts
         // "double-tap to activate".

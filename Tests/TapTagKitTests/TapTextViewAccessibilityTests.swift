@@ -28,6 +28,35 @@ final class TapTextViewAccessibilityTests: XCTestCase {
         }
     }
 
+    /// The content language, when set, reaches both the hashtag buttons and the surrounding
+    /// text as their `accessibilityLanguage`, so VoiceOver speaks them in that voice rather
+    /// than the device's accent. It defaults to nil, leaving the device voice unchanged.
+    func testAccessibilityLanguage_isCarriedByTheTagAndTextElements() {
+        XCTAssertNil(TapTextView.Configuration().accessibility.language,
+                     "the content language defaults to the device voice")
+
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 240))
+        let textView = TapTextView(frame: window.bounds)
+        var config = textView.configuration
+        config.accessibility.language = "en"
+        textView.configuration = config
+        textView.text = "weather #swift and #code"
+        window.addSubview(textView)
+        window.makeKeyAndVisible()
+        textView.beginSelection()
+        window.layoutIfNeeded()
+
+        let elements = textView.accessibilityElements ?? []
+        let tags = elements.compactMap { $0 as? TagAccessibilityElement }
+        let runs = elements.compactMap { $0 as? TextRunAccessibilityElement }
+        XCTAssertFalse(tags.isEmpty, "a selection exposes the hashtags")
+        XCTAssertFalse(runs.isEmpty, "a selection exposes the surrounding text")
+        XCTAssertTrue(tags.allSatisfy { $0.accessibilityLanguage == "en" },
+                      "every hashtag reads in the content language")
+        XCTAssertTrue(runs.allSatisfy { $0.accessibilityLanguage == "en" },
+                      "the surrounding text reads in the content language")
+    }
+
     func testAccessibility_exposesEachHashtagAsAnActivatableButtonWhileSelecting() {
         let textView = TapTextView()
         textView.text = "#swift and #ios"
