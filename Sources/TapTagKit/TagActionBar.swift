@@ -289,10 +289,12 @@ private struct TagActionBarContent: View {
             // Measure by the captions alone, never the host's safe area, so the bar's
             // height is the same wherever it is placed.
             .ignoresSafeArea()
+            .tint(Color.primary)  // Delete + Cancel in the label color, not iOS's pale red
             .alert(item: $pendingConfirmation) { item in
                 Alert(
                     title: Text(item.confirmationTitle ?? item.title),
-                    primaryButton: .destructive(Text(item.title), action: item.handler),
+                    // .default, not .destructive, so the tint applies; the title warns instead of red.
+                    primaryButton: .default(Text(item.title), action: item.handler),
                     secondaryButton: .cancel(Text(item.cancelTitle ?? Constants.cancelFallback))
                 )
             }
