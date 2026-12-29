@@ -3,6 +3,23 @@
 All notable changes to TapTagKit are documented here.
 This project adheres to [Semantic Versioning](https://semver.org).
 
+## [5.3.3] — 2026-12-29
+
+A patch release: a readable action bar at large text sizes and in dark mode, VoiceOver around tags, and typing color after a tag.
+
+### Fixed
+- **The action bar keeps its captions at large text sizes.** Larger text dropped
+  the bar to icons only; the captions now wrap onto more rows and then scroll, so
+  every action keeps its word and the hashtags stay visible.
+- **The action bar icons are legible in dark mode.** The default magenta icons sat
+  too dark on the bar's translucent background; they now use a lighter shade in
+  dark mode, while light mode is unchanged.
+- **VoiceOver reads the words around a hashtag during a selection.** It reached the
+  tags but skipped the text between them; the surrounding words are now read in
+  order between the hashtags.
+- **Text typed after a selected tag keeps your text color.** New text could fall
+  back to black when a tag was selected; it now keeps the app's own text color.
+
 ## [5.3.2] — 2026-12-28
 
 A patch release: tap accuracy, VoiceOver reach, and live configuration updates.
