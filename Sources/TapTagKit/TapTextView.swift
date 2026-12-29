@@ -39,6 +39,15 @@ public class TapTextView: UITextView {
         /// Text color drawn over a highlighted tag.
         public var selectedTagTextColor: UIColor
         public var accessibility: Accessibility
+        /// Highlights the keep button (Cancel) in the Delete confirmation, so the two-choice alert
+        /// has one emphasized button: the safe choice. On iOS 26 Cancel becomes the preferred,
+        /// filled button; its color comes from the app's own alert tint (its accent color or an
+        /// `UIAlertController` appearance), so make that dark enough for white text (4.5:1). Delete
+        /// stays the label color, never red. `false` (the default) leaves both buttons plain, and
+        /// the opt-in has no effect before iOS 26, where the tint colors the text instead.
+        /// Note: because iOS 26 fills only a non-cancel button, the emphasized Cancel gives up the
+        /// two-finger-scrub and Esc shortcuts that dismiss an alert; tapping either button still works.
+        public var highlightsCancelInConfirmation = false
 
         /// Each label is the action's VoiceOver text and the text of the Delete
         /// confirmation button. It is also the button caption, except that a

@@ -8,6 +8,8 @@ struct TagActionBarContent: View {
     let defaultTint: UIColor
     /// The localized word on the button that opens the actions menu.
     let actionsTitle: String
+    /// Whether Cancel is the emphasized (preferred) button in the confirmation on iOS 26+.
+    let highlightsCancel: Bool
     /// Which layout the bar measured and chose; the content just renders it.
     var layout: TagActionBar.Layout = .captions
 
@@ -25,15 +27,36 @@ struct TagActionBarContent: View {
             .frame(minHeight: BarConstants.barHeight)
             // Measure by the buttons alone, not the host's safe area, so the height is stable.
             .ignoresSafeArea()
-            .tint(Color.primary)  // Delete + Cancel in the label color, not iOS's pale red
-            .alert(item: $pendingConfirmation) { item in
-                Alert(
-                    title: Text(item.confirmationTitle ?? item.title),
-                    // .default, not .destructive, so the tint applies; the title warns instead of red.
-                    primaryButton: .default(Text(item.title), action: item.handler),
-                    secondaryButton: .cancel(Text(item.cancelTitle ?? BarConstants.cancelFallback))
-                )
+            // Keep both buttons in the label color (Delete is never .destructive, never red). On
+            // iOS 26 the preferred Cancel is filled by the app's own alert tint, not this one.
+            .tint(Color.primary)
+            .alert(pendingConfirmation.map { $0.confirmationTitle ?? $0.title } ?? "",
+                   isPresented: Binding(get: { pendingConfirmation != nil },
+                                        set: { if !$0 { pendingConfirmation = nil } }),
+                   presenting: pendingConfirmation) { item in
+                Button(item.title, action: item.handler)  // Delete: the title states the effect.
+                cancelButton(item)
             }
+    }
+
+    /// Cancel dismisses the confirmation. When highlighted it is the preferred (default-action)
+    /// button, which iOS 26 fills with the app's alert tint — the one emphasized, safe choice.
+    @ViewBuilder
+    private func cancelButton(_ item: TagActionBar.Item) -> some View {
+        let title = item.cancelTitle ?? BarConstants.cancelFallback
+        if highlightCancel {
+            Button(title) { }.keyboardShortcut(.defaultAction)
+        } else {
+            Button(title, role: .cancel) { }
+        }
+    }
+
+    /// Emphasize Cancel only on iOS 26+, where the preferred button is filled; before that the
+    /// tint colors the text, where a dark app color could fail contrast, so keep both plain.
+    private var highlightCancel: Bool {
+        guard highlightsCancel else { return false }
+        if #available(iOS 26.0, *) { return true }
+        return false
     }
 
     /// Renders the chosen layout: the full captioned buttons, or the compact "Actions" menu.

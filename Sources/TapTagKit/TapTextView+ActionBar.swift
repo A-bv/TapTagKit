@@ -164,7 +164,8 @@ extension TapTextView {
         return TagActionBar(
             items: items,
             tint: configuration.tagHighlightColor.legibleOnDarkBar(),
-            actionsTitle: a11y.actionsLabel
+            actionsTitle: a11y.actionsLabel,
+            highlightsCancel: configuration.highlightsCancelInConfirmation
         )
     }
 
@@ -181,6 +182,7 @@ extension TapTextView {
     /// tint or its captions. Other changes don't need the bar rebuilt.
     func barInputsDiffer(from old: Configuration) -> Bool {
         if configuration.tagHighlightColor != old.tagHighlightColor { return true }
+        if configuration.highlightsCancelInConfirmation != old.highlightsCancelInConfirmation { return true }
         let new = configuration.accessibility, previous = old.accessibility
         return new.copyLabel != previous.copyLabel || new.cutLabel != previous.cutLabel
             || new.groupLabel != previous.groupLabel || new.deselectLabel != previous.deselectLabel

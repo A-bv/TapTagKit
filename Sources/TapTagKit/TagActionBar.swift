@@ -82,6 +82,8 @@ final class TagActionBar: UIView {
     private let tint: UIColor
     /// The word on the collapse button that opens the menu; internal so tests can read it.
     let actionsTitle: String
+    /// Whether Cancel is the emphasized button in the confirmation; internal so tests can read it.
+    let highlightsCancel: Bool
     private let hostingController: UIHostingController<TagActionBarContent>
     /// The fixed rounded background — material and border — hugging the content, centered.
     private let backgroundView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
@@ -166,7 +168,8 @@ final class TagActionBar: UIView {
     }
 
     private func content(layout: Layout) -> TagActionBarContent {
-        TagActionBarContent(items: items, defaultTint: tint, actionsTitle: actionsTitle, layout: layout)
+        TagActionBarContent(items: items, defaultTint: tint, actionsTitle: actionsTitle,
+                            highlightsCancel: highlightsCancel, layout: layout)
     }
 
     /// The text view's visible height, from the presenter via ``visibleHeight`` — the basis
@@ -229,12 +232,14 @@ final class TagActionBar: UIView {
         }
     }
 
-    init(items: [Item], tint: UIColor, actionsTitle: String) {
+    init(items: [Item], tint: UIColor, actionsTitle: String, highlightsCancel: Bool) {
         self.items = items
         self.tint = tint
         self.actionsTitle = actionsTitle
+        self.highlightsCancel = highlightsCancel
         hostingController = UIHostingController(
-            rootView: TagActionBarContent(items: items, defaultTint: tint, actionsTitle: actionsTitle)
+            rootView: TagActionBarContent(items: items, defaultTint: tint,
+                                          actionsTitle: actionsTitle, highlightsCancel: highlightsCancel)
         )
         super.init(frame: .zero)
 
