@@ -149,6 +149,51 @@ final class TapTextViewActionBarTests: XCTestCase {
             "the capped bar must be shorter than the landscape height, scrolling its captions")
     }
 
+    func testDefaultTint_inDarkMode_clearsNonTextContrastOnTheBar() {
+        let darkTint = TapTextView.Configuration.defaultHighlightColor
+            .legibleOnDarkBar()
+            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+        // The bar is a translucent dark panel; measured, its background sits near this.
+        let barBackground = UIColor(red: 31 / 255, green: 31 / 255, blue: 31 / 255, alpha: 1)
+        XCTAssertGreaterThanOrEqual(
+            contrastRatio(darkTint, barBackground), 3.0,
+            "the dark-mode icon color must clear the 3:1 non-text contrast ratio")
+    }
+
+    func testDefaultTint_inLightMode_keepsTheConfiguredColor() {
+        let light = UITraitCollection(userInterfaceStyle: .light)
+        let original = components(
+            TapTextView.Configuration.defaultHighlightColor.resolvedColor(with: light))
+        let adjusted = components(
+            TapTextView.Configuration.defaultHighlightColor.legibleOnDarkBar().resolvedColor(with: light))
+        for channel in 0..<3 {
+            XCTAssertEqual(original[channel], adjusted[channel], accuracy: 0.001,
+                           "light mode must keep the configured color")
+        }
+    }
+
+    // MARK: - Contrast helpers
+
+    /// Red, green, blue, alpha in 0...1.
+    private func components(_ color: UIColor) -> [CGFloat] {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return [red, green, blue, alpha]
+    }
+
+    private func relativeLuminance(_ color: UIColor) -> CGFloat {
+        let channels = components(color)
+        func linear(_ value: CGFloat) -> CGFloat {
+            value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(channels[0]) + 0.7152 * linear(channels[1]) + 0.0722 * linear(channels[2])
+    }
+
+    private func contrastRatio(_ first: UIColor, _ second: UIColor) -> CGFloat {
+        let one = relativeLuminance(first), two = relativeLuminance(second)
+        return (max(one, two) + 0.05) / (min(one, two) + 0.05)
+    }
+
     /// Short captions, so a test isn't at the mercy of whether the bundle's localized
     /// strings load: long fallback keys would wrap the bar even at the default size.
     private static func shortLabelConfiguration() -> TapTextView.Configuration {

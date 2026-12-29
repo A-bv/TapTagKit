@@ -20,6 +20,14 @@ private enum Bar {
 
     static let horizontalInset: CGFloat = 12
     static let bottomInset: CGFloat = 8
+
+    /// Minimum relative luminance for a default-tint icon in dark mode. The brand
+    /// magenta sits far below the 3:1 non-text contrast ratio on the bar's
+    /// translucent dark background; lightening it to this luminance clears the ratio
+    /// with margin, while keeping as much of the magenta hue as possible. The margin
+    /// narrows when bright content shows through the material behind the bar, so it is
+    /// kept comfortably above 3:1 rather than tuned to an exact figure.
+    static let minIconLuminanceDark: CGFloat = 0.26
 }
 
 /// Hosting for the captioned action bar: a SwiftUI view placed in the owning
@@ -136,7 +144,7 @@ extension TapTextView {
             .init(symbol: Bar.doneSymbol, title: a11y.doneLabel, tint: nil, isProminent: true,
                   handler: { [weak self] in self?.endSelection() }),
         ]
-        return TagActionBar(items: items, tint: configuration.tagHighlightColor)
+        return TagActionBar(items: items, tint: configuration.tagHighlightColor.legibleOnDarkBar())
     }
 
     /// Rebuilds the on-screen action bar from the current configuration, so a
@@ -158,5 +166,52 @@ extension TapTextView {
             || new.deleteLabel != previous.deleteLabel || new.doneLabel != previous.doneLabel
             || new.deleteConfirmationTitle != previous.deleteConfirmationTitle
             || new.cancelLabel != previous.cancelLabel
+    }
+}
+
+extension UIColor {
+    /// Keeps its value in light mode but, in dark mode, lightens toward a legible
+    /// luminance so anything drawn in this color clears the 3:1 non-text contrast
+    /// ratio on the bar's dark translucent background. This is the bar's shared
+    /// default tint, so it colors the plain icons and the Done button's fill alike;
+    /// a caller's own per-item tint (the destructive red, already dark-aware) does
+    /// not go through this. Internal so the contrast is covered by tests.
+    func legibleOnDarkBar() -> UIColor {
+        UIColor { traits in
+            let base = self.resolvedColor(with: traits)
+            guard traits.userInterfaceStyle == .dark else { return base }
+            return base.lightened(toLuminance: Bar.minIconLuminanceDark)
+        }
+    }
+
+    /// Blends toward white until the relative luminance reaches `target`, leaving
+    /// an already-bright color untouched. A saturated red or magenta gains
+    /// luminance only by desaturating, so its hue shifts toward a lighter tint.
+    func lightened(toLuminance target: CGFloat) -> UIColor {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        guard getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return self }
+        func linear(_ value: CGFloat) -> CGFloat {
+            value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        func luminance(_ redValue: CGFloat, _ greenValue: CGFloat, _ blueValue: CGFloat) -> CGFloat {
+            0.2126 * linear(redValue) + 0.7152 * linear(greenValue) + 0.0722 * linear(blueValue)
+        }
+        guard luminance(red, green, blue) < target else { return self }
+        var low: CGFloat = 0, high: CGFloat = 1
+        for _ in 0..<20 {
+            let mix = (low + high) / 2
+            if luminance(red + mix * (1 - red), green + mix * (1 - green), blue + mix * (1 - blue)) < target {
+                low = mix
+            } else {
+                high = mix
+            }
+        }
+        let mix = (low + high) / 2
+        return UIColor(
+            red: red + mix * (1 - red),
+            green: green + mix * (1 - green),
+            blue: blue + mix * (1 - blue),
+            alpha: alpha
+        )
     }
 }
