@@ -121,7 +121,7 @@ In SwiftUI, pass it when you build the view: `TapTagView(text: $text, isSelectin
 - **Clean-up:** only when you ask. In SwiftUI, use `TapTextView.cleanedHashtags(in:)`.
 - **Larger text:** the toolbar grows to keep its captions. When they no longer fit, it shows two buttons: **Done**, and **Actions**, a menu with the others.
 - **Room for the toolbar:** it never covers the last line. An app that places the text itself can read `actionBarHeight`, updated through `tagDelegate`.
-- **VoiceOver:** during a selection, it can reach the text around the hashtags, not only the hashtags.
+- **VoiceOver:** during a selection, it can also reach the text around the hashtags, and the Headings rotor jumps straight to the toolbar.
 
 ## Accessibility
 

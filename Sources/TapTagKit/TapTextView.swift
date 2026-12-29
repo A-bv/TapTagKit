@@ -74,6 +74,10 @@ public class TapTextView: UITextView {
             /// The word on the button that opens the actions menu when the bar is too
             /// small to show every action. Defaults to the localized "Actions".
             public var actionsLabel = L.actions
+            /// The VoiceOver heading that names the action bar as a section, so the
+            /// Headings rotor jumps straight to it — past every selected tag — and the
+            /// actions read to its right. Defaults to the localized "Actions".
+            public var actionsSectionLabel = L.actions
             public var selectionHint = L.hint
             public var deleteConfirmationTitle = L.deleteConfirm
             public var cancelLabel = L.cancel

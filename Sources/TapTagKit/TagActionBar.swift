@@ -82,8 +82,15 @@ final class TagActionBar: UIView {
     private let tint: UIColor
     /// The word on the collapse button that opens the menu; internal so tests can read it.
     let actionsTitle: String
+    /// The VoiceOver heading that names the bar as a section for the Headings rotor;
+    /// internal so tests can read it.
+    let sectionTitle: String
     /// Whether Cancel is the emphasized button in the confirmation; internal so tests can read it.
     let highlightsCancel: Bool
+    /// A transparent strip at the top of the panel that is a VoiceOver heading, so the
+    /// Headings rotor reaches the bar and the buttons read to its right. It paints nothing
+    /// and passes touches through; internal so tests can read its label and trait.
+    let headingView = UIView()
     private let hostingController: UIHostingController<TagActionBarContent>
     /// The fixed rounded background — material and border — hugging the content, centered.
     private let backgroundView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
@@ -162,6 +169,10 @@ final class TagActionBar: UIView {
         }
 
         layout = chosen
+        // In menu mode the single "Actions" button is itself the Headings-rotor target (it
+        // carries the header trait), so the separate strip would make VoiceOver read "Actions"
+        // twice: suppress it there. In captions mode there is no such button, so the strip is it.
+        headingView.isAccessibilityElement = (chosen == .captions)
         panelContentWidth = size.width
         if abs(size.height - measuredHeight) > 0.5 {
             measuredHeight = size.height
@@ -234,10 +245,11 @@ final class TagActionBar: UIView {
         }
     }
 
-    init(items: [Item], tint: UIColor, actionsTitle: String, highlightsCancel: Bool) {
+    init(items: [Item], tint: UIColor, actionsTitle: String, sectionTitle: String, highlightsCancel: Bool) {
         self.items = items
         self.tint = tint
         self.actionsTitle = actionsTitle
+        self.sectionTitle = sectionTitle
         self.highlightsCancel = highlightsCancel
         hostingController = UIHostingController(
             rootView: TagActionBarContent(items: items, defaultTint: tint,
@@ -293,6 +305,17 @@ final class TagActionBar: UIView {
         hostedView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.addSubview(hostedView)
 
+        // A VoiceOver-only heading across the top of the panel, above the buttons: the
+        // Headings rotor jumps here from anywhere in the text — past every selected tag —
+        // and the actions read to its right. It paints nothing and passes touches through.
+        headingView.translatesAutoresizingMaskIntoConstraints = false
+        headingView.backgroundColor = .clear
+        headingView.isUserInteractionEnabled = false
+        headingView.isAccessibilityElement = true
+        headingView.accessibilityTraits = .header
+        headingView.accessibilityLabel = sectionTitle
+        addSubview(headingView)
+
         let content = scrollView.contentLayoutGuide
         let frame = scrollView.frameLayoutGuide
         NSLayoutConstraint.activate([
@@ -320,6 +343,13 @@ final class TagActionBar: UIView {
             // Match the panel's width: the buttons fill it and wrap; the bar sizes to
             // their height, so there is nothing to scroll.
             hostedView.widthAnchor.constraint(equalTo: frame.widthAnchor),
+
+            // The heading strip: the panel's top padding, so it sits above the buttons
+            // and reads first, without painting over them or taking space from them.
+            headingView.topAnchor.constraint(equalTo: backgroundView.topAnchor),
+            headingView.leadingAnchor.constraint(equalTo: backgroundView.leadingAnchor),
+            headingView.trailingAnchor.constraint(equalTo: backgroundView.trailingAnchor),
+            headingView.heightAnchor.constraint(equalToConstant: BarConstants.stackInset),
         ])
     }
 

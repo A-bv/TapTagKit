@@ -229,6 +229,7 @@ extension TapTextView {
             items: items,
             tint: configuration.tagHighlightColor.legibleOnDarkBar(),
             actionsTitle: a11y.actionsLabel,
+            sectionTitle: a11y.actionsSectionLabel,
             highlightsCancel: configuration.highlightsCancelInConfirmation
         )
     }
@@ -252,6 +253,7 @@ extension TapTextView {
             || new.groupLabel != previous.groupLabel || new.deselectLabel != previous.deselectLabel
             || new.deleteLabel != previous.deleteLabel || new.doneLabel != previous.doneLabel
             || new.actionsLabel != previous.actionsLabel
+            || new.actionsSectionLabel != previous.actionsSectionLabel
             || new.deleteConfirmationTitle != previous.deleteConfirmationTitle
             || new.cancelLabel != previous.cancelLabel
     }

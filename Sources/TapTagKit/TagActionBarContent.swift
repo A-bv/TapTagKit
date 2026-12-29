@@ -110,6 +110,9 @@ struct TagActionBarContent: View {
                 )
             }
             .accessibilityLabel(actionsTitle)
+            // In menu mode this button is the bar's section heading, so the Headings rotor
+            // reaches it; the separate heading strip stands down (see TagActionBar).
+            .accessibilityAddTraits(.isHeader)
             if let done = parts.done {
                 actionButton(for: done)
             }

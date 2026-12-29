@@ -3,8 +3,9 @@ import UIKit
 import XCTest
 @testable import TapTagKit
 
-/// The action bar's host-facing surface: the Cancel-highlight opt-in and the footprint it
-/// reports so a host can lay its own text out above it, without feeding back.
+/// The action bar's host-facing surface: the Cancel-highlight opt-in, the footprint it
+/// reports so a host can lay its own text out above it (without feeding back), and the
+/// VoiceOver section heading the Headings rotor jumps to.
 @MainActor
 final class TapTextViewActionBarHostTests: XCTestCase {
 
@@ -135,6 +136,73 @@ final class TapTextViewActionBarHostTests: XCTestCase {
 
         XCTAssertEqual(budgetAfter, budgetBefore, accuracy: 1,
                        "the budget must not shift by the safe-area inset when the host clears the bar")
+    }
+
+    /// The VoiceOver section heading is a configurable string that reaches the bar as a
+    /// header element, so the Headings rotor can jump to the actions past every tag.
+    func testActionsSectionLabel_isConfigurableAndReachesTheHeading() {
+        XCTAssertEqual(TapTextView.Configuration().accessibility.actionsSectionLabel, L.actions,
+                       "the section heading defaults to the localized Actions")
+
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 400))
+        let textView = TapTextView(frame: window.bounds)
+        var config = textView.configuration
+        config.accessibility.actionsSectionLabel = "Aktionen"
+        textView.configuration = config
+        textView.text = "#swift"
+        window.addSubview(textView)
+        window.makeKeyAndVisible()
+        textView.beginSelection()
+
+        let bar = textView.activeBar
+        XCTAssertEqual(bar?.sectionTitle, "Aktionen", "the configured section label reaches the bar")
+        XCTAssertEqual(bar?.headingView.accessibilityLabel, "Aktionen",
+                       "the heading element carries the section label")
+        XCTAssertTrue(bar?.headingView.accessibilityTraits.contains(.header) ?? false,
+                      "the heading element is a header, so the Headings rotor finds it")
+
+        var changed = textView.configuration
+        changed.accessibility.actionsSectionLabel = "Mehr"
+        textView.configuration = changed
+        XCTAssertEqual(textView.activeBar?.sectionTitle, "Mehr", "changing the section label rebuilds the bar")
+    }
+
+    /// In menu mode the single "Actions" button is the heading, so the separate strip stands
+    /// down and VoiceOver doesn't read "Actions" twice; in captions mode the strip is the heading.
+    func testSectionHeading_standsDownInMenuMode_soActionsIsNotReadTwice() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("needs iOS 17 trait overrides") }
+
+        // Menu mode: a short text area at the largest text size collapses the bar to the menu.
+        let menuHost = UIViewController()
+        let menuWindow = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 680))
+        menuWindow.rootViewController = menuHost
+        menuWindow.makeKeyAndVisible()
+        let menuText = TapTextView(frame: CGRect(x: 0, y: 388, width: 320, height: 292))
+        menuText.text = "weather #sun and #rain today and tomorrow"
+        menuHost.view.addSubview(menuText)
+        menuText.beginSelection()
+        let menuBar = try XCTUnwrap(menuText.activeBar)
+        menuBar.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
+        menuWindow.layoutIfNeeded()
+        XCTAssertEqual(menuBar.layout, .menu, "the largest text on a short area collapses to the menu")
+        XCTAssertFalse(menuBar.headingView.isAccessibilityElement,
+                       "the strip stands down in menu mode, so the Actions button is the only heading")
+
+        // Captions mode: a full-height text area keeps the captions, where the strip is the heading.
+        let capHost = UIViewController()
+        let capWindow = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        capWindow.rootViewController = capHost
+        capWindow.makeKeyAndVisible()
+        let capText = TapTextView(frame: capHost.view.bounds)
+        capText.text = "weather #sun and #rain"
+        capHost.view.addSubview(capText)
+        capText.beginSelection()
+        let capBar = try XCTUnwrap(capText.activeBar)
+        capBar.traitOverrides.preferredContentSizeCategory = .large
+        capWindow.layoutIfNeeded()
+        XCTAssertEqual(capBar.layout, .captions, "a full text area keeps the captions")
+        XCTAssertTrue(capBar.headingView.isAccessibilityElement,
+                      "in captions mode the strip is the heading the rotor reaches")
     }
 }
 
