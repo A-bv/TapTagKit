@@ -10,6 +10,9 @@
 "ttk.done" = "Done";
 "ttk.cancel" = "Cancel";
 
+/* Label for the button that collapses the other actions into a menu when the bar is too small to show them all. */
+"ttk.actions" = "Actions";
+
 /* Shorter captions shown on the bar where the full word won't fit; VoiceOver still reads the full word above. English keeps the full word. */
 "ttk.deselect.short" = "Deselect";
 "ttk.delete.short" = "Delete";

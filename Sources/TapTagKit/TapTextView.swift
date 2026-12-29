@@ -54,6 +54,9 @@ public class TapTextView: UITextView {
             public var deselectLabel = L.deselect
             public var deleteLabel = L.delete
             public var doneLabel = L.done
+            /// The word on the button that opens the actions menu when the bar is too
+            /// small to show every action. Defaults to the localized "Actions".
+            public var actionsLabel = L.actions
             public var selectionHint = L.hint
             public var deleteConfirmationTitle = L.deleteConfirm
             public var cancelLabel = L.cancel

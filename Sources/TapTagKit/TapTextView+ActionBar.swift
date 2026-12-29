@@ -45,6 +45,12 @@ extension TapTextView {
         guard let host = owner?.view ?? window ?? superview else { return }
         let bar = makeActionBar()
         activeBar = bar
+        // Measure the bar against this text view's own visible height — not the whole host
+        // view it floats in — so under a tall header it can't bury the short text view: it
+        // collapses to the menu once wrapped captions would take more than a third of it.
+        bar.visibleHeight = { [weak self] in
+            self?.visibleHeightForBar() ?? .greatestFiniteMagnitude
+        }
         host.addSubview(bar)
         let safe = host.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
@@ -57,12 +63,12 @@ extension TapTextView {
         if let owner { bar.attach(to: owner) }
 
         // Inset the text so the bar never covers the last line. The bar grows taller
-        // as its captions wrap at larger text sizes, up to a capped height past
-        // which it scrolls, and that height isn't known until it lays out at its
-        // real width, so track it: the bar reports its height on first layout and
-        // whenever a width or text-size change re-wraps it (rotation, split view),
-        // and we reserve that much — plus the bar's own margins — measured from the
-        // insets the caller had before.
+        // as its captions wrap at larger text sizes, up to the point where they would
+        // take more than a third of the text and it collapses to the menu, and that
+        // height isn't known until it lays out at its real width, so track it: the bar
+        // reports its height on first layout and whenever a width or text-size change
+        // re-wraps it (rotation, split view), and we reserve that much — plus the bar's
+        // own margins — measured from the insets the caller had before.
         insetsBeforeBar = (contentInset, verticalScrollIndicatorInsets)
         bar.onHeightChange = { [weak self] height in
             guard let self, let base = self.insetsBeforeBar else { return }
@@ -97,6 +103,17 @@ extension TapTextView {
             responder = next
         }
         return nil
+    }
+
+    /// The height of this text view actually on screen — its frame clipped to the
+    /// window — so the action bar caps to a share of what the user can see of the
+    /// text, not of the whole view controller view it floats in. The package tracks
+    /// no keyboard of its own; a host that avoids the keyboard shrinks this frame, so
+    /// the keyboard is accounted for without the package second-guessing the host.
+    func visibleHeightForBar() -> CGFloat {
+        guard let superview, let window else { return bounds.height }
+        let onScreen = superview.convert(frame, to: window).intersection(window.bounds)
+        return onScreen.isNull ? bounds.height : onScreen.height
     }
 
     public override func willMove(toWindow newWindow: UIWindow?) {
@@ -144,7 +161,11 @@ extension TapTextView {
             .init(symbol: Bar.doneSymbol, title: a11y.doneLabel, tint: nil, isProminent: true,
                   handler: { [weak self] in self?.endSelection() }),
         ]
-        return TagActionBar(items: items, tint: configuration.tagHighlightColor.legibleOnDarkBar())
+        return TagActionBar(
+            items: items,
+            tint: configuration.tagHighlightColor.legibleOnDarkBar(),
+            actionsTitle: a11y.actionsLabel
+        )
     }
 
     /// Rebuilds the on-screen action bar from the current configuration, so a
@@ -164,6 +185,7 @@ extension TapTextView {
         return new.copyLabel != previous.copyLabel || new.cutLabel != previous.cutLabel
             || new.groupLabel != previous.groupLabel || new.deselectLabel != previous.deselectLabel
             || new.deleteLabel != previous.deleteLabel || new.doneLabel != previous.doneLabel
+            || new.actionsLabel != previous.actionsLabel
             || new.deleteConfirmationTitle != previous.deleteConfirmationTitle
             || new.cancelLabel != previous.cancelLabel
     }

@@ -13,6 +13,7 @@ enum L {
         static let deselect = "ttk.deselect"
         static let delete = "ttk.delete"
         static let done = "ttk.done"
+        static let actions = "ttk.actions"
         static let deselectShort = "ttk.deselect.short"
         static let deleteShort = "ttk.delete.short"
         static let cancel = "ttk.cancel"
@@ -30,6 +31,10 @@ enum L {
     static var deselect: String { string(Key.deselect, "Deselect") }
     static var delete: String { string(Key.delete, "Delete") }
     static var done: String { string(Key.done, "Done") }
+
+    /// Label for the button that collapses the other actions into a menu when the bar
+    /// has too little room to show them all. "Actions" is the same word in French.
+    static var actions: String { string(Key.actions, "Actions") }
 
     /// Shorter captions for the two longest actions, shown on the bar where the
     /// full word would not fit (French at the default text size). VoiceOver still
