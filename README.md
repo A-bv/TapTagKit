@@ -122,7 +122,7 @@ In SwiftUI, pass it when you build the view: `TapTagView(text: $text, isSelectin
 - **Formatting:** fonts, colors and links are kept.
 - **Clean-up:** only when you ask. In SwiftUI, use `TapTextView.cleanedHashtags(in:)`.
 - **Larger text:** the toolbar grows to keep its captions. When they no longer fit, it shows two buttons: **Done**, and **Actions**, a menu with the others.
-- **Room for the toolbar:** it never covers the last line. An app that places the text itself can read `actionBarHeight`, updated through `tagDelegate`.
+- **Room for the toolbar:** it floats at the bottom of the screen or sheet, so keep your own controls clear of it. It never covers the last line. An app that places the text itself can read `actionBarHeight`, updated through `tagDelegate`.
 - **VoiceOver:** during a selection, it can also reach the text around the hashtags, and the Headings rotor jumps straight to the toolbar.
 - **Two-finger Z:** with VoiceOver, it closes the keyboard, then ends the selection, then asks the app to close the screen through `tagDelegate`.
 
@@ -148,7 +148,7 @@ The library is one UIKit text view, with a thin wrapper for SwiftUI:
 
 - **View:** shows the text and highlights the selected hashtags. On a tap, it tells the ViewModel which hashtag was touched.
 - **ViewModel:** finds the hashtags in the text, remembers which ones are selected, and works out the new text when they are grouped or deleted. It has no UI code, so tests run it directly.
-- **Toolbar:** shows the actions while the user selects hashtags. It floats at the bottom of the screen or sheet that holds the text view, so keep your own controls clear of it.
+- **Toolbar:** shows the actions while the user selects hashtags.
 
 Highlighting a hashtag changes only its colors, never its characters. The original colors are stored with it, so the library can remove the highlight at any time without keeping a second copy of the text.
 
