@@ -23,6 +23,9 @@
 /* VoiceOver hint shown while a selection session is active. */
 "ttk.hint" = "Double tap a hashtag to select it.";
 
+/* VoiceOver hint on the text at rest, when it is read as one summary. */
+"ttk.editHint" = "Double tap to edit.";
+
 /* VoiceOver announcements; %@ is the spoken hashtag, e.g. "hashtag swift". */
 "ttk.selected" = "Selected %@";
 "ttk.deselected" = "Deselected %@";

@@ -19,6 +19,7 @@ enum L {
         static let cancel = "ttk.cancel"
         static let deleteConfirm = "ttk.deleteConfirm"
         static let hint = "ttk.hint"
+        static let editHint = "ttk.editHint"
         static let selected = "ttk.selected"
         static let deselected = "ttk.deselected"
         static let hashtag = "ttk.hashtag"
@@ -44,6 +45,7 @@ enum L {
     static var cancel: String { string(Key.cancel, "Cancel") }
     static var deleteConfirm: String { string(Key.deleteConfirm, "Delete these hashtags?") }
     static var hint: String { string(Key.hint, "Double tap a hashtag to select it.") }
+    static var editHint: String { string(Key.editHint, "Double tap to edit.") }
 
     static func selected(_ tag: String) -> String { String(format: string(Key.selected, "Selected %@"), tag) }
     static func deselected(_ tag: String) -> String { String(format: string(Key.deselected, "Deselected %@"), tag) }

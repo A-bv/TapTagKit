@@ -36,7 +36,7 @@ final class LocalizationTests: XCTestCase {
         let keys = ["ttk.select", "ttk.copy", "ttk.cut", "ttk.group",
                     "ttk.deselect", "ttk.delete", "ttk.done", "ttk.cancel",
                     "ttk.deselect.short", "ttk.delete.short",
-                    "ttk.deleteConfirm", "ttk.hint", "ttk.selected", "ttk.deselected"]
+                    "ttk.deleteConfirm", "ttk.hint", "ttk.editHint", "ttk.selected", "ttk.deselected"]
         for key in keys {
             XCTAssertNotEqual(string(key, language: "en"), "MISSING", "Missing en: \(key)")
             XCTAssertNotEqual(string(key, language: "fr"), "MISSING", "Missing fr: \(key)")

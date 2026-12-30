@@ -93,6 +93,14 @@ public class TapTextView: UITextView {
             /// English hashtags on, say, a French device are read with a French accent. `nil`
             /// (the default) leaves VoiceOver on the device's own voice, exactly as before.
             public var language: String?
+            /// A short VoiceOver summary read in place of every hashtag while the text is
+            /// neither edited nor in selection. Given the number of hashtags, return one
+            /// line (e.g. "42 hashtags"), localized. The text is then a single block at rest:
+            /// a double tap edits it, and only then can its lines be read one by one, without
+            /// the whole list being read first. `nil` (the default) reads the text itself.
+            public var restingSummary: ((_ hashtagCount: Int) -> String)?
+            /// The VoiceOver hint after the summary, saying how to edit the text.
+            public var editHint = L.editHint
             public init() {}
         }
 
@@ -353,9 +361,9 @@ public class TapTextView: UITextView {
     // MARK: - Accessibility
 
     // While selecting, expose each hashtag as its own VoiceOver button instead
-    // of the text view reading as one element.
+    // of the text view reading as one element. At rest with a summary, expose one block.
     public override var isAccessibilityElement: Bool {
-        get { isSelecting ? false : super.isAccessibilityElement }
+        get { isSelecting || isResting ? false : super.isAccessibilityElement }
         set { super.isAccessibilityElement = newValue }
     }
 
@@ -381,6 +389,7 @@ public class TapTextView: UITextView {
 
     public override var accessibilityElements: [Any]? {
         get {
+            if isResting { return [restingElement] }
             guard isSelecting else { return super.accessibilityElements }
             if let cachedSelectionElements { return cachedSelectionElements }
             let built = buildSelectionAccessibilityElements()
@@ -389,6 +398,11 @@ public class TapTextView: UITextView {
         }
         set { super.accessibilityElements = newValue }
     }
+
+    /// The single block VoiceOver finds in place of the text at rest.
+    lazy var restingElement = RestingAccessibilityElement(textView: self)
+    /// When editing last started, in system uptime. Internal so tests can move it back.
+    var editingStart: TimeInterval = 0
 
     public override func layoutSubviews() {
         super.layoutSubviews()

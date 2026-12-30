@@ -371,4 +371,63 @@ final class TapTextViewAccessibilityTests: XCTestCase {
                 "a selection toggle must reuse the measured runs, not re-measure every character")
         }
     }
+
+    /// With a resting summary set, VoiceOver reads one short line for the whole field
+    /// instead of every hashtag. It is off by default, leaving the text read as before.
+    func testRestingSummary_readsOneLineAtRest_andIsOffByDefault() {
+        XCTAssertNil(TapTextView.Configuration().accessibility.restingSummary,
+                     "the resting summary is off by default")
+
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 240))
+        let textView = TapTextView(frame: window.bounds)
+        textView.text = "weather #sun and #rain today"
+        window.addSubview(textView)
+        window.makeKeyAndVisible()
+
+        let withoutSummary = textView.accessibilityValue
+        XCTAssertNotEqual(withoutSummary, "2 hashtags",
+                          "without a summary the field doesn't read one")
+
+        var config = textView.configuration
+        config.accessibility.restingSummary = { "\($0) hashtags" }
+        textView.configuration = config
+
+        XCTAssertEqual(textView.accessibilityValue, "2 hashtags",
+                       "at rest the field reads the summary, not every hashtag")
+    }
+
+    /// Starting to edit must not read the whole list, so the value is empty at first. It must
+    /// then come back, or VoiceOver can't read the line under the finger. The field stays
+    /// editable text before, during and after.
+    func testRestingSummary_isQuietOnlyAsEditingStarts_andTheTextStaysEditable() {
+        let host = UIViewController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 300))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        let textView = TapTextView(frame: host.view.bounds)
+        textView.text = "weather #sun and #rain"
+        var config = textView.configuration
+        config.accessibility.restingSummary = { "\($0) hashtags" }
+        textView.configuration = config
+        host.view.addSubview(textView)
+
+        XCTAssertEqual(textView.accessibilityValue, "2 hashtags", "at rest: the summary")
+        XCTAssertTrue(textView.isEditable, "it is an editable text field before editing")
+        let traits = textView.accessibilityTraits
+
+        XCTAssertTrue(textView.becomeFirstResponder(), "the field must accept editing")
+        XCTAssertTrue(textView.isEditable, "it is still an editable text field while edited")
+        XCTAssertEqual(textView.accessibilityValue, "", "starting to edit doesn't read the whole list")
+        textView.editingStart -= TapTextView.quietEditingStart
+        XCTAssertNotEqual(textView.accessibilityValue, "", "the text comes back, to be read by line")
+        XCTAssertNotEqual(textView.accessibilityValue, "2 hashtags", "the summary is only for rest")
+        textView.selectedRange = NSRange(location: 0, length: 0)
+        textView.insertText("a ")
+        XCTAssertEqual(textView.text, "a weather #sun and #rain", "typing still edits the real text")
+
+        XCTAssertTrue(textView.resignFirstResponder())
+        XCTAssertTrue(textView.isEditable, "it stays an editable text field after editing")
+        XCTAssertEqual(textView.accessibilityTraits, traits, "the traits are left alone")
+        XCTAssertEqual(textView.accessibilityValue, "2 hashtags", "after editing the summary returns")
+    }
 }

@@ -111,6 +111,8 @@ textView.configuration = config
 
 In SwiftUI, pass it when you build the view: `TapTagView(text: $text, isSelecting: $isSelecting, configuration: config)`.
 
+`config.accessibility.restingSummary = { "\($0) hashtags" }` makes VoiceOver say one short line instead of reading every hashtag. A double tap then edits the text.
+
 `config.highlightsCancelInConfirmation = true` highlights Cancel, the safe choice, when deleting hashtags. On iOS 26 and later, it takes the app's own alert color, which must be dark enough for white text (4.5:1).
 
 ## Behavior
