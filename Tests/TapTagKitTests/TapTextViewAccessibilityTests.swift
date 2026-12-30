@@ -417,8 +417,12 @@ final class TapTextViewAccessibilityTests: XCTestCase {
 
         XCTAssertTrue(textView.becomeFirstResponder(), "the field must accept editing")
         XCTAssertTrue(textView.isEditable, "it is still an editable text field while edited")
+        XCTAssertGreaterThan(textView.editingStart, 0, "the start of editing is noted")
+        // Set the start by hand on both sides of the limit: a slow machine can take longer than it.
+        let now = ProcessInfo.processInfo.systemUptime
+        textView.editingStart = now + 60
         XCTAssertEqual(textView.accessibilityValue, "", "starting to edit doesn't read the whole list")
-        textView.editingStart -= TapTextView.quietEditingStart
+        textView.editingStart = now - TapTextView.quietEditingStart
         XCTAssertNotEqual(textView.accessibilityValue, "", "the text comes back, to be read by line")
         XCTAssertNotEqual(textView.accessibilityValue, "2 hashtags", "the summary is only for rest")
         textView.selectedRange = NSRange(location: 0, length: 0)
