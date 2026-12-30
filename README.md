@@ -113,7 +113,7 @@ In SwiftUI, pass it when you build the view: `TapTagView(text: $text, isSelectin
 
 `config.accessibility.restingSummary = { "\($0) hashtags" }` makes VoiceOver say one short line instead of reading every hashtag. A double tap then edits the text.
 
-`config.highlightsCancelInConfirmation = true` highlights Cancel, the safe choice, when deleting hashtags. On iOS 26 and later, it takes the app's own alert color, which must be dark enough for white text (4.5:1).
+`config.highlightsCancelInConfirmation = true` makes Cancel stand out when deleting hashtags, on iOS 26 and later. It takes the app's own alert color, which must be dark enough for white text (4.5:1). The Esc key and VoiceOver's two-finger Z then no longer close the alert.
 
 ## Behavior
 
@@ -137,6 +137,8 @@ In English and French. You can replace any text:
 ```swift
 config.accessibility.copyLabel = "Kopieren"
 ```
+
+iOS shows French only if your app supports French, or sets `CFBundleAllowMixedLocalizations`.
 
 Set `config.accessibility.language`, e.g. to `"en"`, so VoiceOver reads the hashtags with the right accent.
 
