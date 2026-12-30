@@ -21,6 +21,11 @@ public protocol TapTextViewDelegate: AnyObject {
     /// much; the package already keeps its own content clear of the bar, so a host
     /// that does nothing needs none of this.
     func tapTextView(_ textView: TapTextView, didChangeActionBarHeight height: CGFloat)
+    /// VoiceOver's Escape (a two-finger scrub) reached the text view with nothing left
+    /// for the package to close — no keyboard up and no selection in progress. Dismiss
+    /// the screen or container that presents the text view and return `true`; return
+    /// `false` (the default) to let the system handle the escape.
+    func tapTextViewPerformEscape(_ textView: TapTextView) -> Bool
 }
 
 public extension TapTextViewDelegate {
@@ -30,6 +35,7 @@ public extension TapTextViewDelegate {
     func tapTextView(_ textView: TapTextView, didSelect tag: String) {}
     func tapTextView(_ textView: TapTextView, didDeselect tag: String) {}
     func tapTextView(_ textView: TapTextView, didChangeActionBarHeight height: CGFloat) {}
+    func tapTextViewPerformEscape(_ textView: TapTextView) -> Bool { false }
 }
 
 /// A `UITextView` whose hashtags become tappable: enter selection mode, tap a

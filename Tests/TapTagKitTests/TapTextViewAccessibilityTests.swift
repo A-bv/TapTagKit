@@ -430,4 +430,48 @@ final class TapTextViewAccessibilityTests: XCTestCase {
         XCTAssertEqual(textView.accessibilityTraits, traits, "the traits are left alone")
         XCTAssertEqual(textView.accessibilityValue, "2 hashtags", "after editing the summary returns")
     }
+
+    /// VoiceOver's Escape backs out in turn: it closes the keyboard first, then ends a
+    /// selection, then asks the delegate to dismiss the screen and reports what it returns.
+    func testAccessibilityPerformEscape_closesKeyboardThenSelectionThenAsksTheDelegate() {
+        let host = UIViewController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 300))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        let textView = TapTextView(frame: host.view.bounds)
+        textView.text = "weather #sun and #rain"
+        host.view.addSubview(textView)
+
+        // 1. Keyboard up: escape closes it and stops there.
+        XCTAssertTrue(textView.becomeFirstResponder())
+        XCTAssertTrue(textView.accessibilityPerformEscape(), "escape handles the open keyboard")
+        XCTAssertFalse(textView.isFirstResponder, "escape closed the keyboard")
+
+        // 2. Selecting: escape ends the selection and stops there.
+        textView.beginSelection()
+        XCTAssertTrue(textView.isSelecting)
+        XCTAssertTrue(textView.accessibilityPerformEscape(), "escape handles a selection")
+        XCTAssertFalse(textView.isSelecting, "escape ended the selection")
+
+        // 3. At rest: escape asks the delegate, and reports whether it dismissed the screen.
+        let closer = EscapeCloser()
+        textView.tagDelegate = closer
+        XCTAssertTrue(textView.accessibilityPerformEscape(), "at rest escape asks the delegate to close")
+        XCTAssertTrue(closer.asked, "the delegate was asked to dismiss the screen")
+
+        closer.handled = false
+        XCTAssertFalse(textView.accessibilityPerformEscape(),
+                       "a delegate that doesn't close lets escape fall through")
+    }
+}
+
+/// Records and answers the escape hook, for the escape-chaining test.
+@MainActor
+private final class EscapeCloser: TapTextViewDelegate {
+    var asked = false
+    var handled = true
+    func tapTextViewPerformEscape(_ textView: TapTextView) -> Bool {
+        asked = true
+        return handled
+    }
 }

@@ -124,6 +124,7 @@ In SwiftUI, pass it when you build the view: `TapTagView(text: $text, isSelectin
 - **Larger text:** the toolbar grows to keep its captions. When they no longer fit, it shows two buttons: **Done**, and **Actions**, a menu with the others.
 - **Room for the toolbar:** it never covers the last line. An app that places the text itself can read `actionBarHeight`, updated through `tagDelegate`.
 - **VoiceOver:** during a selection, it can also reach the text around the hashtags, and the Headings rotor jumps straight to the toolbar.
+- **Two-finger Z:** with VoiceOver, it closes the keyboard, then ends the selection, then asks the app to close the screen through `tagDelegate`.
 
 ## Accessibility
 

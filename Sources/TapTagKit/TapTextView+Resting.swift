@@ -54,6 +54,16 @@ extension TapTextView {
         guard UIAccessibility.isVoiceOverRunning else { return }
         UIAccessibility.post(notification: .layoutChanged, argument: element)
     }
+
+    /// VoiceOver's Escape (a two-finger scrub) steps back out in turn: it closes the
+    /// keyboard first, then ends a selection, then asks the delegate to dismiss the
+    /// screen — so a VoiceOver user can always back out without hunting for a control.
+    public override func accessibilityPerformEscape() -> Bool {
+        if isFirstResponder { resignFirstResponder(); return true }
+        if isSelecting { endSelection(); return true }
+        if tagDelegate?.tapTextViewPerformEscape(self) == true { return true }
+        return super.accessibilityPerformEscape()
+    }
 }
 
 /// The text view as one block. Everything is read from the text view when VoiceOver asks,
