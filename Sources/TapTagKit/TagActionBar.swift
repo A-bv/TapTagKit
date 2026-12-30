@@ -264,93 +264,12 @@ final class TagActionBar: UIView {
         // The shadow spills past the panel, so the bar must not clip its subviews.
         clipsToBounds = false
 
-        // The drop shadow, cast around the panel only. Its mask (set each layout)
-        // punches the panel's shape out, so no shadow is drawn under the material.
-        shadowView.translatesAutoresizingMaskIntoConstraints = false
-        shadowView.backgroundColor = .clear
-        shadowView.layer.shadowColor = UIColor.black.cgColor
-        shadowView.layer.shadowOpacity = BarConstants.shadowOpacity
-        shadowView.layer.shadowRadius = BarConstants.shadowRadius
-        shadowView.layer.shadowOffset = CGSize(width: 0, height: BarConstants.shadowOffset)
-        shadowMask.fillRule = .evenOdd
-        shadowView.layer.mask = shadowMask
-        addSubview(shadowView)
-
-        // The fixed rounded material and its border, hugging the panel width.
-        backgroundView.translatesAutoresizingMaskIntoConstraints = false
-        backgroundView.layer.cornerRadius = BarConstants.cornerRadius
-        backgroundView.layer.cornerCurve = .continuous
-        backgroundView.clipsToBounds = true
-        backgroundView.layer.borderWidth = BarConstants.borderWidth
-        backgroundView.layer.borderColor = UIColor.white
-            .withAlphaComponent(BarConstants.borderOpacity).cgColor
-        addSubview(backgroundView)
-
-        // The buttons, clipped to the same rounded shape.
-        scrollView.translatesAutoresizingMaskIntoConstraints = false
-        scrollView.backgroundColor = .clear
-        scrollView.layer.cornerRadius = BarConstants.cornerRadius
-        scrollView.layer.cornerCurve = .continuous
-        scrollView.clipsToBounds = true
-        scrollView.showsHorizontalScrollIndicator = false
-        scrollView.alwaysBounceHorizontal = false
-        scrollView.alwaysBounceVertical = false
-        scrollView.delaysContentTouches = false
-        // Off; it only clips the content to the rounded corners.
-        scrollView.isScrollEnabled = false
-        addSubview(scrollView)
-
-        let hostedView = hostingController.view!
-        hostedView.backgroundColor = .clear
-        hostedView.translatesAutoresizingMaskIntoConstraints = false
-        scrollView.addSubview(hostedView)
-
-        // A VoiceOver-only heading across the top of the panel, above the buttons: the
-        // Headings rotor jumps here from anywhere in the text — past every selected tag —
-        // and the actions read to its right. It paints nothing and passes touches through.
-        headingView.translatesAutoresizingMaskIntoConstraints = false
-        headingView.backgroundColor = .clear
-        headingView.isUserInteractionEnabled = false
-        headingView.isAccessibilityElement = true
-        headingView.accessibilityTraits = .header
-        headingView.accessibilityLabel = sectionTitle
-        addSubview(headingView)
-
-        let content = scrollView.contentLayoutGuide
-        let frame = scrollView.frameLayoutGuide
-        NSLayoutConstraint.activate([
-            // The panel: centered, hugging the captions' width (set in layout), top to
-            // bottom of the bar. The shadow and scroll view match its frame.
-            backgroundView.topAnchor.constraint(equalTo: topAnchor),
-            backgroundView.bottomAnchor.constraint(equalTo: bottomAnchor),
-            backgroundView.centerXAnchor.constraint(equalTo: centerXAnchor),
-            panelWidth,
-
-            shadowView.topAnchor.constraint(equalTo: backgroundView.topAnchor),
-            shadowView.bottomAnchor.constraint(equalTo: backgroundView.bottomAnchor),
-            shadowView.leadingAnchor.constraint(equalTo: backgroundView.leadingAnchor),
-            shadowView.trailingAnchor.constraint(equalTo: backgroundView.trailingAnchor),
-
-            scrollView.topAnchor.constraint(equalTo: backgroundView.topAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: backgroundView.bottomAnchor),
-            scrollView.leadingAnchor.constraint(equalTo: backgroundView.leadingAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: backgroundView.trailingAnchor),
-
-            hostedView.topAnchor.constraint(equalTo: content.topAnchor),
-            hostedView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-            hostedView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            hostedView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            // Match the panel's width: the buttons fill it and wrap; the bar sizes to
-            // their height, so there is nothing to scroll.
-            hostedView.widthAnchor.constraint(equalTo: frame.widthAnchor),
-
-            // The heading strip: the panel's top padding, so it sits above the buttons
-            // and reads first, without painting over them or taking space from them.
-            headingView.topAnchor.constraint(equalTo: backgroundView.topAnchor),
-            headingView.leadingAnchor.constraint(equalTo: backgroundView.leadingAnchor),
-            headingView.trailingAnchor.constraint(equalTo: backgroundView.trailingAnchor),
-            headingView.heightAnchor.constraint(equalToConstant: BarConstants.stackInset),
-        ])
+        // Back to front: each piece is drawn above the one before.
+        addShadow()
+        addBackground()
+        addButtons()
+        addHeading()
+        pinShadowToBackground()
     }
 
     required init?(coder: NSCoder) {
@@ -371,5 +290,110 @@ final class TagActionBar: UIView {
         guard hostingController.parent != nil else { return }
         hostingController.willMove(toParent: nil)
         hostingController.removeFromParent()
+    }
+}
+
+// MARK: - Setup
+
+private extension TagActionBar {
+
+    /// The drop shadow, cast around the panel only. Its mask (set each layout)
+    /// punches the panel's shape out, so no shadow is drawn under the material.
+    func addShadow() {
+        shadowView.translatesAutoresizingMaskIntoConstraints = false
+        shadowView.backgroundColor = .clear
+        shadowView.layer.shadowColor = UIColor.black.cgColor
+        shadowView.layer.shadowOpacity = BarConstants.shadowOpacity
+        shadowView.layer.shadowRadius = BarConstants.shadowRadius
+        shadowView.layer.shadowOffset = CGSize(width: 0, height: BarConstants.shadowOffset)
+        shadowMask.fillRule = .evenOdd
+        shadowView.layer.mask = shadowMask
+        addSubview(shadowView)
+    }
+
+    /// The fixed rounded material and its border: centered, hugging the content's width
+    /// (set in layout), top to bottom of the bar. The other pieces match its frame.
+    func addBackground() {
+        backgroundView.translatesAutoresizingMaskIntoConstraints = false
+        backgroundView.layer.cornerRadius = BarConstants.cornerRadius
+        backgroundView.layer.cornerCurve = .continuous
+        backgroundView.clipsToBounds = true
+        backgroundView.layer.borderWidth = BarConstants.borderWidth
+        backgroundView.layer.borderColor = UIColor.white
+            .withAlphaComponent(BarConstants.borderOpacity).cgColor
+        addSubview(backgroundView)
+        NSLayoutConstraint.activate([
+            backgroundView.topAnchor.constraint(equalTo: topAnchor),
+            backgroundView.bottomAnchor.constraint(equalTo: bottomAnchor),
+            backgroundView.centerXAnchor.constraint(equalTo: centerXAnchor),
+            panelWidth,
+        ])
+    }
+
+    /// The buttons, clipped to the same rounded shape.
+    func addButtons() {
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.backgroundColor = .clear
+        scrollView.layer.cornerRadius = BarConstants.cornerRadius
+        scrollView.layer.cornerCurve = .continuous
+        scrollView.clipsToBounds = true
+        scrollView.showsHorizontalScrollIndicator = false
+        scrollView.alwaysBounceHorizontal = false
+        scrollView.alwaysBounceVertical = false
+        scrollView.delaysContentTouches = false
+        // Off; it only clips the content to the rounded corners.
+        scrollView.isScrollEnabled = false
+        addSubview(scrollView)
+
+        let hostedView = hostingController.view!
+        hostedView.backgroundColor = .clear
+        hostedView.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.addSubview(hostedView)
+
+        let content = scrollView.contentLayoutGuide
+        NSLayoutConstraint.activate([
+            scrollView.topAnchor.constraint(equalTo: backgroundView.topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: backgroundView.bottomAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: backgroundView.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: backgroundView.trailingAnchor),
+
+            hostedView.topAnchor.constraint(equalTo: content.topAnchor),
+            hostedView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            hostedView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            hostedView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            // Match the panel's width: the buttons fill it and wrap; the bar sizes to
+            // their height, so there is nothing to scroll.
+            hostedView.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
+        ])
+    }
+
+    /// A VoiceOver-only heading in the panel's top padding, above the buttons: the
+    /// Headings rotor jumps here from anywhere in the text — past every selected tag —
+    /// and the actions read to its right. It paints nothing and passes touches through.
+    func addHeading() {
+        headingView.translatesAutoresizingMaskIntoConstraints = false
+        headingView.backgroundColor = .clear
+        headingView.isUserInteractionEnabled = false
+        headingView.isAccessibilityElement = true
+        headingView.accessibilityTraits = .header
+        headingView.accessibilityLabel = sectionTitle
+        addSubview(headingView)
+        NSLayoutConstraint.activate([
+            headingView.topAnchor.constraint(equalTo: backgroundView.topAnchor),
+            headingView.leadingAnchor.constraint(equalTo: backgroundView.leadingAnchor),
+            headingView.trailingAnchor.constraint(equalTo: backgroundView.trailingAnchor),
+            headingView.heightAnchor.constraint(equalToConstant: BarConstants.stackInset),
+        ])
+    }
+
+    /// Apart from ``addShadow()``: the shadow sits behind the background, so it is added
+    /// before the view it is pinned to.
+    func pinShadowToBackground() {
+        NSLayoutConstraint.activate([
+            shadowView.topAnchor.constraint(equalTo: backgroundView.topAnchor),
+            shadowView.bottomAnchor.constraint(equalTo: backgroundView.bottomAnchor),
+            shadowView.leadingAnchor.constraint(equalTo: backgroundView.leadingAnchor),
+            shadowView.trailingAnchor.constraint(equalTo: backgroundView.trailingAnchor),
+        ])
     }
 }
